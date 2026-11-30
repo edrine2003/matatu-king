@@ -19,7 +19,6 @@ if (dbMatch) {
     fs.mkdirSync(dbDir, { recursive: true });
   }
 }
-
 const authRoutes        = require('./routes/auth.routes');
 const userRoutes        = require('./routes/user.routes');
 const friendRoutes      = require('./routes/friend.routes');
