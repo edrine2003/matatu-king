@@ -1,12 +1,20 @@
 import axios from 'axios'
 
-// In development: Vite proxies /api → localhost:4000
-// In production:  VITE_API_URL is set to the Render backend URL
-const baseURL = import.meta.env.VITE_API_URL
-  ? `https://${import.meta.env.VITE_API_URL}/api`
-  : '/api'
+// Backend URL — works in dev (proxy) and production (Render backend)
+function getBaseURL() {
+  // If explicitly set at build time, use it
+  if (import.meta.env.VITE_API_URL) {
+    return `https://${import.meta.env.VITE_API_URL}/api`
+  }
+  // In production on Render, the backend is at matatu-king.onrender.com
+  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
+    return 'https://matatu-king.onrender.com/api'
+  }
+  // Local dev — Vite proxy
+  return '/api'
+}
 
-const api = axios.create({ baseURL })
+const api = axios.create({ baseURL: getBaseURL() })
 
 api.interceptors.request.use((cfg) => {
   const token = localStorage.getItem('pz_token')
