@@ -3,7 +3,9 @@ import Navbar from './components/Navbar'
 import BottomNav from './components/BottomNav'
 import Toasts from './components/Toasts'
 import RequireAuth from './components/RequireAuth'
+import GuestSignupPrompt from './components/GuestSignupPrompt'
 import useAuthStore from './store/authStore'
+import { useState } from 'react'
 
 import Landing from './pages/Landing'
 import Login from './pages/Login'
@@ -37,10 +39,12 @@ function isGamePath(pathname) {
 
 export default function App() {
   const user = useAuthStore((s) => s.user)
+  const [showGuestPrompt, setShowGuestPrompt] = useState(true)
+  const isGuest = user?.isGuest
 
   return (
     <>
-      {/* Render nav only on non-game pages */}
+      {/* Nav only on non-game pages */}
       <Routes>
         {GAME_PATHS.map(p => <Route key={p} path={p} element={null} />)}
         <Route path="*" element={
@@ -79,6 +83,16 @@ export default function App() {
       </Routes>
 
       <Toasts />
+      {/* Guest signup prompt — shown on game pages for guest users */}
+      {isGuest && showGuestPrompt && (
+        <Routes>
+          {GAME_PATHS.map(p => (
+            <Route key={p} path={p} element={
+              <GuestSignupPrompt onDismiss={() => setShowGuestPrompt(false)} />
+            } />
+          ))}
+        </Routes>
+      )}
     </>
   )
 }

@@ -48,6 +48,11 @@ export default function Navbar() {
             </div>
 
             <div className="flex-center gap-sm">
+              {user.isGuest && (
+                <Link to="/register" className="badge badge-gold" style={{ cursor: 'pointer' }}>
+                  👤 Guest — Save Progress
+                </Link>
+              )}
               <Link to="/profile" className="flex-center gap-xs">
                 <span className="avatar avatar-sm" style={{ background: user.avatar?.color }}>
                   {user.avatar?.emoji}

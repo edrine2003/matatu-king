@@ -1,27 +1,12 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import useAuthStore from '../store/authStore'
+import { toast } from '../store/uiStore'
 
 const games = [
-  {
-    emoji: '🃏',
-    name: 'Matatu',
-    desc: 'The classic Ugandan card game — shed your cards to win.',
-    color: '#f59e0b',
-    badge: 'Most Popular',
-  },
-  {
-    emoji: '🎲',
-    name: 'Ludo',
-    desc: 'Race your pieces home before your opponents do.',
-    color: '#10b981',
-    badge: 'Up to 4 Players',
-  },
-  {
-    emoji: '♟️',
-    name: 'Chess',
-    desc: 'The ultimate strategy game — outthink your rival.',
-    color: '#8b5cf6',
-    badge: 'Rated',
-  },
+  { slug: 'matatu', emoji: '🃏', name: 'Matatu', desc: 'The classic Ugandan card game — shed your cards to win.', color: '#f59e0b', badge: 'Most Popular' },
+  { slug: 'ludo',   emoji: '🎲', name: 'Ludo',   desc: 'Race your pieces home before your opponents do.',      color: '#10b981', badge: 'Up to 4 Players' },
+  { slug: 'chess',  emoji: '♟️', name: 'Chess',  desc: 'The ultimate strategy game — outthink your rival.',    color: '#8b5cf6', badge: 'Rated' },
 ]
 
 const features = [
@@ -32,6 +17,21 @@ const features = [
 ]
 
 export default function Landing() {
+  const loginAsGuest = useAuthStore(s => s.loginAsGuest)
+  const navigate = useNavigate()
+  const [loading, setLoading] = useState(false)
+
+  const playAsGuest = async (gameType) => {
+    setLoading(true)
+    try {
+      await loginAsGuest()
+      navigate(gameType ? `/lobby?game=${gameType}` : '/lobby')
+    } catch {
+      toast.error('Could not start guest session')
+    } finally {
+      setLoading(false)
+    }
+  }
   return (
     <div>
       {/* Hero */}
@@ -58,8 +58,16 @@ export default function Landing() {
           Join tournaments, climb rankings, and win big.
         </p>
         <div className="flex-center gap-sm" style={{ flexWrap: 'wrap' }}>
-          <Link to="/register" className="btn btn-primary btn-lg">Create Free Account</Link>
-          <Link to="/login" className="btn btn-secondary btn-lg">Log In</Link>
+          <button
+            className="btn btn-primary btn-lg"
+            onClick={() => playAsGuest()}
+            disabled={loading}
+            style={{ minWidth: 180 }}
+          >
+            {loading ? <span className="spinner spinner-sm" /> : '🎮 Play Now — No Sign Up'}
+          </button>
+          <Link to="/register" className="btn btn-secondary btn-lg">Create Account</Link>
+          <Link to="/login" className="btn btn-ghost btn-lg">Log In</Link>
         </div>
 
         {/* animated cards */}
@@ -100,7 +108,14 @@ export default function Landing() {
                   <h3>{g.name}</h3>
                   <span className="badge badge-gold" style={{ fontSize: '0.68rem' }}>{g.badge}</span>
                 </div>
-                <p>{g.desc}</p>
+                <p style={{ marginBottom: '1rem' }}>{g.desc}</p>
+                <button
+                  className="btn btn-primary btn-sm"
+                  onClick={() => playAsGuest(g.slug)}
+                  disabled={loading}
+                >
+                  Play {g.name}
+                </button>
               </div>
             ))}
           </div>

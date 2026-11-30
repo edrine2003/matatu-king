@@ -1,5 +1,6 @@
 const prisma = require('../../db');
 const engine = require('./engine');
+const { finishGameShared, isGuest } = require('../shared/finishGame');
 
 const sessions = new Map(); // roomId → session
 
@@ -64,47 +65,11 @@ function broadcastState(session) {
 async function finishGame(session, winnerId, reason = 'win') {
   if (!sessions.has(session.roomId)) return;
   sessions.delete(session.roomId);
-
-  await prisma.match.update({
-    where: { id: session.matchId },
-    data: { status: 'finished', finishedAt: new Date(), gameState: JSON.stringify(session.state) },
-  });
-
-  await prisma.matchPlayer.updateMany({
-    where: { matchId: session.matchId, userId: winnerId },
-    data: { isWinner: true, rank: 1, score: 1 },
-  });
-  await prisma.matchPlayer.updateMany({
-    where: { matchId: session.matchId, userId: { not: winnerId } },
-    data: { isWinner: false, rank: 2, score: 0 },
-  });
-
-  for (const pid of session.playerIds) {
-    const isWinner = pid === winnerId;
-    await prisma.playerStats.update({
-      where: { userId: pid },
-      data: isWinner
-        ? { ludoWins: { increment: 1 }, totalWins: { increment: 1 } }
-        : { ludoLosses: { increment: 1 }, totalLosses: { increment: 1 } },
-    });
-  }
-
-  const stats = await prisma.playerStats.findMany({ where: { userId: { in: session.playerIds } } });
-  const newRatings = engine.updateElo(
-    session.playerIds.map(pid => ({
-      id: pid,
-      rating: stats.find(s => s.userId === pid)?.rating || 1000,
-    })),
-    winnerId
-  );
-  for (const [pid, rating] of Object.entries(newRatings)) {
-    await prisma.playerStats.update({ where: { userId: pid }, data: { rating } });
-  }
-
-  await prisma.gameRoom.update({ where: { id: session.roomId }, data: { status: 'finished' } });
-
-  global._io?.to(`room:${session.roomId}`).emit('ludo:gameover', {
-    roomCode: session.roomCode, winnerId, reason, newRatings,
+  await finishGameShared(session, winnerId, reason, {
+    winStat:   { ludoWins: { increment: 1 }, totalWins: { increment: 1 } },
+    lossStat:  { ludoLosses: { increment: 1 }, totalLosses: { increment: 1 } },
+    updateElo: engine.updateElo,
+    gameType:  'ludo',
   });
 }
 

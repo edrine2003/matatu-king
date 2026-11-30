@@ -37,12 +37,28 @@ function requireAuth(req, res, next) {
   }
 }
 
+const { verifyGuestToken } = require('../utils/guest');
+
 /** Socket.IO middleware: authenticates the handshake token */
 function socketAuth(socket, next) {
   const token = socket.handshake.auth?.token;
   if (!token) return next(new Error('Authentication required'));
   try {
     const payload = jwt.verify(token, config.jwtSecret);
+
+    // Guest token — no DB lookup needed
+    if (payload.guest) {
+      socket.user = {
+        id: payload.guestId,
+        username: payload.username,
+        avatarIndex: payload.avatarIndex,
+        avatar: payload.avatar,
+        isGuest: true,
+      };
+      return next();
+    }
+
+    // Regular user — look up in DB
     prisma.user
       .findUnique({ where: { id: payload.sub } })
       .then((user) => {

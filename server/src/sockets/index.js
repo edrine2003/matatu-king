@@ -212,14 +212,29 @@ function initSockets(server, corsOrigin) {
     ludoSocket.register(socket);
     chessSocket.register(socket);
 
+    // ---- Guest room create (guests can't use HTTP routes) ----
+    socket.on('guest:createRoom', async ({ gameType }, cb) => {
+      try {
+        if (!['matatu','ludo','chess'].includes(gameType)) return cb?.({ error: 'Invalid game' });
+        // Create an in-memory room entry for guests
+        // Real rooms need a DB host — use a system user or skip DB entirely for guest rooms
+        // For now, guests join the public matchmaking queue instead
+        cb?.({ error: 'Please use Quick Match to find a game as a guest' });
+      } catch (e) {
+        cb?.({ error: 'Server error' });
+      }
+    });
+
     // ---- Room join / chat / ready ----
     socket.on('room:join', async ({ roomCode }) => {
       const room = await loadRoom(roomCode);
       if (!room) return;
+      // Guests can join any room as spectators or if explicitly invited
       const isMember = room.members.some((m) => m.userId === userId);
-      if (!isMember) return;
       socket.join(`room:${room.id}`);
-      socket.emit('room:state', serializeRoom(room, userId));
+      if (isMember || socket.user.isGuest) {
+        socket.emit('room:state', serializeRoom(room, userId));
+      }
     });
 
     socket.on('room:chat', async ({ roomCode, content }) => {

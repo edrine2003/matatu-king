@@ -1,5 +1,6 @@
 const prisma = require('../../db');
 const engine = require('./engine');
+const { finishGameShared } = require('../shared/finishGame');
 
 const sessions = new Map();
 
@@ -69,51 +70,11 @@ function broadcastState(session) {
 async function finishGame(session, winnerId, reason = 'checkmate') {
   if (!sessions.has(session.roomId)) return;
   sessions.delete(session.roomId);
-
-  await prisma.match.update({
-    where: { id: session.matchId },
-    data: { status: 'finished', finishedAt: new Date(), gameState: JSON.stringify(session.state) },
-  });
-
-  if (winnerId) {
-    await prisma.matchPlayer.updateMany({
-      where: { matchId: session.matchId, userId: winnerId },
-      data: { isWinner: true, rank: 1, score: 1 },
-    });
-    await prisma.matchPlayer.updateMany({
-      where: { matchId: session.matchId, userId: { not: winnerId } },
-      data: { isWinner: false, rank: 2, score: 0 },
-    });
-  }
-
-  for (const pid of session.playerIds) {
-    const isWinner = pid === winnerId;
-    const isDraw = !winnerId;
-    await prisma.playerStats.update({
-      where: { userId: pid },
-      data: isDraw
-        ? {}  // draws don't count as W or L
-        : isWinner
-          ? { chessWins: { increment: 1 }, totalWins: { increment: 1 } }
-          : { chessLosses: { increment: 1 }, totalLosses: { increment: 1 } },
-    });
-  }
-
-  const stats = await prisma.playerStats.findMany({ where: { userId: { in: session.playerIds } } });
-  const newRatings = engine.updateElo(
-    session.playerIds.map(pid => ({
-      id: pid, rating: stats.find(s => s.userId === pid)?.rating || 1000,
-    })),
-    winnerId  // null = draw
-  );
-  for (const [pid, rating] of Object.entries(newRatings)) {
-    await prisma.playerStats.update({ where: { userId: pid }, data: { rating } });
-  }
-
-  await prisma.gameRoom.update({ where: { id: session.roomId }, data: { status: 'finished' } });
-
-  global._io?.to(`room:${session.roomId}`).emit('chess:gameover', {
-    roomCode: session.roomCode, winnerId, reason, newRatings,
+  await finishGameShared(session, winnerId, reason, {
+    winStat:   { chessWins: { increment: 1 }, totalWins: { increment: 1 } },
+    lossStat:  { chessLosses: { increment: 1 }, totalLosses: { increment: 1 } },
+    updateElo: engine.updateElo,
+    gameType:  'chess',
   });
 }
 

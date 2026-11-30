@@ -112,18 +112,27 @@ async function finishGame(session, winnerId, reason = 'win') {
     },
   });
 
-  // Set winner flag
-  await prisma.matchPlayer.updateMany({
-    where: { matchId: session.matchId, userId: winnerId },
-    data: { isWinner: true, rank: 1, score: 1 },
-  });
-  await prisma.matchPlayer.updateMany({
-    where: { matchId: session.matchId, userId: { not: winnerId } },
-    data: { isWinner: false, rank: 2, score: 0 },
-  });
+  // Set winner flag — skip guest players (no DB record)
+  const realPlayers = session.playerIds.filter(pid => !pid.startsWith('guest_'));
 
-  // Update per-game W/L and totals
-  for (const pid of session.playerIds) {
+  if (winnerId && !winnerId.startsWith('guest_')) {
+    await prisma.matchPlayer.updateMany({
+      where: { matchId: session.matchId, userId: winnerId },
+      data: { isWinner: true, rank: 1, score: 1 },
+    });
+  }
+  if (realPlayers.length > 0) {
+    const loserIds = realPlayers.filter(p => p !== winnerId);
+    if (loserIds.length > 0) {
+      await prisma.matchPlayer.updateMany({
+        where: { matchId: session.matchId, userId: { in: loserIds } },
+        data: { isWinner: false, rank: 2, score: 0 },
+      });
+    }
+  }
+
+  // Update per-game W/L and totals — real players only
+  for (const pid of realPlayers) {
     const isWinner = pid === winnerId;
     await prisma.playerStats.update({
       where: { userId: pid },
@@ -135,19 +144,23 @@ async function finishGame(session, winnerId, reason = 'win') {
     });
   }
 
-  // ELO update
-  const stats = await prisma.playerStats.findMany({
-    where: { userId: { in: session.playerIds } },
-  });
-  const newRatings = engine.updateElo(
-    session.playerIds.map((pid) => ({
-      id: pid,
-      rating: stats.find((s) => s.userId === pid)?.rating || 1000,
-    })),
-    winnerId
-  );
-  for (const [pid, rating] of Object.entries(newRatings)) {
-    await prisma.playerStats.update({ where: { userId: pid }, data: { rating } });
+  // ELO update — real players only
+  const newRatings = {};
+  if (realPlayers.length > 0) {
+    const stats = await prisma.playerStats.findMany({
+      where: { userId: { in: realPlayers } },
+    });
+    const ratings = engine.updateElo(
+      realPlayers.map((pid) => ({
+        id: pid,
+        rating: stats.find((s) => s.userId === pid)?.rating || 1000,
+      })),
+      winnerId
+    );
+    Object.assign(newRatings, ratings);
+    for (const [pid, rating] of Object.entries(ratings)) {
+      await prisma.playerStats.update({ where: { userId: pid }, data: { rating } });
+    }
   }
 
   await prisma.gameRoom.update({

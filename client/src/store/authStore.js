@@ -25,6 +25,14 @@ const useAuthStore = create(
         return data.user
       },
 
+      async loginAsGuest(username) {
+        const data = await api.post('/guest/token', { username })
+        localStorage.setItem('pz_token', data.token)
+        connectSocket(data.token)
+        set({ token: data.token, user: data.user })
+        return data.user
+      },
+
       logout() {
         localStorage.removeItem('pz_token')
         disconnectSocket()

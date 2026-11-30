@@ -4,6 +4,9 @@ const prisma = require('../db');
 const { requireAuth } = require('../utils/auth');
 const { rematchRoom } = require('../games/matatu/rematch');
 
+// Allow guests (socket-only) — rooms are created via socket for guests
+// HTTP room creation still requires a real account
+
 const router = express.Router();
 
 function roomCode() {

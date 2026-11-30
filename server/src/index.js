@@ -29,6 +29,7 @@ const tournamentRoutes  = require('./routes/tournament.routes');
 const historyRoutes     = require('./routes/history.routes');
 const pushRoutes        = require('./routes/push.routes');
 const adminRoutes       = require('./routes/admin.routes');
+const guestRoutes       = require('./routes/guest.routes');
 
 const app = express();
 const server = http.createServer(app);
@@ -72,6 +73,7 @@ app.use('/api/tournaments', tournamentRoutes);
 app.use('/api/history',     historyRoutes);
 app.use('/api/push',        pushRoutes);
 app.use('/api/admin',       adminRoutes);
+app.use('/api/guest',       guestRoutes);
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', ts: Date.now() }));
 
