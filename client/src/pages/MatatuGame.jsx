@@ -207,6 +207,7 @@ function GameOverScreen({ result, myId, navigate, roomCode }) {
 // ─── opponent strip ──────────────────────────────────────────────────────────
 function OpponentStrip({ playerId, handCount, isActive, users }) {
   const u = users?.[playerId]
+  const isBot = playerId?.startsWith('bot_')
   return (
     <div
       style={{
@@ -224,13 +225,14 @@ function OpponentStrip({ playerId, handCount, isActive, users }) {
     >
       <span
         className="avatar"
-        style={{ background: u?.avatar?.color || '#333', width: 36, height: 36, fontSize: '1rem' }}
+        style={{ background: isBot ? '#6366f1' : (u?.avatar?.color || '#333'), width: 36, height: 36, fontSize: '1rem' }}
       >
-        {u?.avatar?.emoji || '👤'}
+        {isBot ? '🤖' : (u?.avatar?.emoji || '👤')}
       </span>
       <span style={{ fontSize: '0.72rem', fontWeight: 600, color: isActive ? 'var(--gold)' : 'var(--text-secondary)' }}>
-        {u?.username || playerId.slice(0, 6)}
+        {isBot ? (u?.username || 'Computer') : (u?.username || playerId?.slice(0, 6))}
       </span>
+      {isBot && <span className="badge badge-purple text-xs" style={{ fontSize: '0.6rem' }}>🤖 BOT</span>}
       <CardStack count={handCount} small />
     </div>
   )

@@ -5,6 +5,7 @@ const { startMatchmaking, leaveQueue } = require('./matchmaking');
 const matatuSocket = require('../games/matatu/socket');
 const ludoSocket   = require('../games/ludo/socket');
 const chessSocket  = require('../games/chess/socket');
+const botSocket    = require('../games/bots/botSocket');
 const { notify }   = require('../utils/push');
 
 // socket.id -> userId
@@ -211,6 +212,7 @@ function initSockets(server, corsOrigin) {
     matatuSocket.register(socket);
     ludoSocket.register(socket);
     chessSocket.register(socket);
+    botSocket.register(socket);
 
     // ---- Guest room create (guests can't use HTTP routes) ----
     socket.on('guest:createRoom', async ({ gameType }, cb) => {

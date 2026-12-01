@@ -7,6 +7,7 @@ import { getSocket } from '../lib/socket'
 import { toast } from '../store/uiStore'
 import CreateRoomModal from '../components/CreateRoomModal'
 import MatchmakingModal from '../components/MatchmakingModal'
+import VsBotModal from '../components/VsBotModal'
 
 const GAMES = [
   { slug: 'all', label: 'All Games', emoji: '🎮' },
@@ -21,7 +22,8 @@ export default function Lobby() {
   const setGame = (g) => setParams(g === 'all' ? {} : { game: g })
 
   const [showCreate, setShowCreate] = useState(false)
-  const [mmGame, setMmGame] = useState(null) // triggers matchmaking modal
+  const [mmGame, setMmGame] = useState(null)
+  const [showVsBot, setShowVsBot] = useState(false) // triggers matchmaking modal
   const [joiningCode, setJoiningCode] = useState('')
   const [joinErr, setJoinErr] = useState('')
   const [joining, setJoining] = useState(false)
@@ -81,9 +83,14 @@ export default function Lobby() {
       <div className="container" style={{ paddingTop: '1.5rem', paddingBottom: '2rem' }}>
         <div className="flex-between" style={{ marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
           <h2>🕹️ Games Lobby</h2>
-          <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>
-            + Create Room
-          </button>
+          <div className="flex-center gap-sm">
+            <button className="btn btn-secondary btn-sm" onClick={() => setShowVsBot(true)}>
+              🤖 vs Computer
+            </button>
+            <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>
+              + Create Room
+            </button>
+          </div>
         </div>
 
         {/* Join by code */}
@@ -198,6 +205,8 @@ export default function Lobby() {
           </div>
         )}
       </div>
+
+      {showVsBot && <VsBotModal onClose={() => setShowVsBot(false)} />}
 
       {showCreate && (
         <CreateRoomModal
