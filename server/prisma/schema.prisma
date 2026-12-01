@@ -9,7 +9,8 @@ datasource db {
 
 model User {
   id          String   @id @default(cuid())
-  email       String   @unique
+  email       String?  @unique   // now optional
+  phone       String?  @unique   // Ugandan phone number e.g. 0771234567
   username    String   @unique
   password    String
   avatarIndex Int      @default(0)

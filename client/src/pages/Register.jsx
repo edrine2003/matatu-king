@@ -4,38 +4,46 @@ import useAuthStore from '../store/authStore'
 import { toast } from '../store/uiStore'
 
 const AVATARS = [
-  { index: 0, emoji: '🦁', color: '#f59e0b' },
-  { index: 1, emoji: '🐅', color: '#10b981' },
-  { index: 2, emoji: '🦅', color: '#3b82f6' },
-  { index: 3, emoji: '🐘', color: '#8b5cf6' },
-  { index: 4, emoji: '🦍', color: '#ef4444' },
-  { index: 5, emoji: '🦏', color: '#14b8a6' },
-  { index: 6, emoji: '🐆', color: '#eab308' },
-  { index: 7, emoji: '🦓', color: '#22c55e' },
-  { index: 8, emoji: '🦒', color: '#6366f1' },
-  { index: 9, emoji: '🐃', color: '#ec4899' },
+  { index: 0,  emoji: '🦁', color: '#f59e0b' },
+  { index: 1,  emoji: '🐅', color: '#10b981' },
+  { index: 2,  emoji: '🦅', color: '#3b82f6' },
+  { index: 3,  emoji: '🐘', color: '#8b5cf6' },
+  { index: 4,  emoji: '🦍', color: '#ef4444' },
+  { index: 5,  emoji: '🦏', color: '#14b8a6' },
+  { index: 6,  emoji: '🐆', color: '#eab308' },
+  { index: 7,  emoji: '🦓', color: '#22c55e' },
+  { index: 8,  emoji: '🦒', color: '#6366f1' },
+  { index: 9,  emoji: '🐃', color: '#ec4899' },
   { index: 10, emoji: '🦜', color: '#0ea5e9' },
   { index: 11, emoji: '🐊', color: '#f97316' },
 ]
 
 export default function Register() {
-  const [form, setForm] = useState({ email: '', username: '', password: '', avatarIndex: 0 })
+  const [mode, setMode] = useState('phone') // 'phone' | 'email'
+  const [form, setForm] = useState({
+    phone: '', email: '', username: '', password: '', avatarIndex: 0,
+  })
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
-  const register = useAuthStore((s) => s.register)
+  const register = useAuthStore(s => s.register)
   const navigate = useNavigate()
 
   const change = (k, v) => {
-    setForm((p) => ({ ...p, [k]: v }))
-    setErrors((p) => ({ ...p, [k]: '' }))
+    setForm(p => ({ ...p, [k]: v }))
+    setErrors(p => ({ ...p, [k]: '' }))
   }
 
   const validate = () => {
     const e = {}
-    if (!form.email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) e.email = 'Enter a valid email'
+    if (mode === 'phone') {
+      const digits = form.phone.replace(/\D/g, '')
+      if (digits.length < 9) e.phone = 'Enter a valid Ugandan number (e.g. 0771234567)'
+    } else {
+      if (!form.email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) e.email = 'Enter a valid email'
+    }
     if (form.username.length < 3) e.username = 'At least 3 characters'
     if (!/^[a-zA-Z0-9_]+$/.test(form.username)) e.username = 'Letters, numbers and _ only'
-    if (form.password.length < 8) e.password = 'At least 8 characters'
+    if (form.password.length < 6) e.password = 'At least 6 characters'
     return e
   }
 
@@ -45,7 +53,13 @@ export default function Register() {
     if (Object.keys(errs).length) return setErrors(errs)
     setLoading(true)
     try {
-      await register({ ...form, avatarIndex: Number(form.avatarIndex) })
+      const payload = {
+        username: form.username,
+        password: form.password,
+        avatarIndex: Number(form.avatarIndex),
+        ...(mode === 'phone' ? { phone: form.phone } : { email: form.email }),
+      }
+      await register(payload)
       toast.success('Welcome to PlayZone Uganda!')
       navigate('/dashboard')
     } catch (err) {
@@ -56,16 +70,11 @@ export default function Register() {
     }
   }
 
-  const selected = AVATARS[form.avatarIndex]
-
   return (
-    <div
-      className="flex-center"
-      style={{ minHeight: 'calc(100dvh - 60px)', padding: '2rem 1rem' }}
-    >
+    <div className="flex-center" style={{ minHeight: 'calc(100dvh - 60px)', padding: '2rem 1rem' }}>
       <div className="card" style={{ width: '100%', maxWidth: 440 }}>
         <h2 style={{ marginBottom: '0.25rem' }}>Create Account</h2>
-        <p style={{ marginBottom: '1.5rem' }}>Join PlayZone Uganda — it's free.</p>
+        <p style={{ marginBottom: '1.25rem' }}>Join PlayZone Uganda — it's free.</p>
 
         {errors.form && <p className="form-error" style={{ marginBottom: '1rem' }}>{errors.form}</p>}
 
@@ -73,18 +82,14 @@ export default function Register() {
         <div className="input-group" style={{ marginBottom: '1rem' }}>
           <span className="input-label">Choose Your Avatar</span>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            {AVATARS.map((a) => (
-              <button
-                key={a.index}
-                type="button"
+            {AVATARS.map(a => (
+              <button key={a.index} type="button"
                 onClick={() => change('avatarIndex', a.index)}
                 className="avatar avatar-sm"
                 style={{
                   background: a.color,
-                  outline: form.avatarIndex === a.index ? `2px solid var(--gold)` : '2px solid transparent',
-                  outlineOffset: 2,
-                  fontSize: '1rem',
-                  cursor: 'pointer',
+                  outline: form.avatarIndex === a.index ? '2px solid var(--gold)' : '2px solid transparent',
+                  outlineOffset: 2, fontSize: '1rem', cursor: 'pointer',
                 }}
               >
                 {a.emoji}
@@ -93,19 +98,59 @@ export default function Register() {
           </div>
         </div>
 
+        {/* Phone / Email toggle */}
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+          <button
+            type="button"
+            className={`btn btn-sm ${mode === 'phone' ? 'btn-primary' : 'btn-ghost'}`}
+            onClick={() => setMode('phone')}
+          >
+            📱 Phone Number
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${mode === 'email' ? 'btn-primary' : 'btn-ghost'}`}
+            onClick={() => setMode('email')}
+          >
+            📧 Email
+          </button>
+        </div>
+
         <form onSubmit={submit} className="flex-col gap-md">
-          <div className="input-group">
-            <label className="input-label">Email</label>
-            <input
-              className={`input ${errors.email ? 'input-error' : ''}`}
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={form.email}
-              onChange={(e) => change('email', e.target.value)}
-            />
-            {errors.email && <span className="form-error">{errors.email}</span>}
-          </div>
+          {mode === 'phone' ? (
+            <div className="input-group">
+              <label className="input-label">Phone Number</label>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <div style={{
+                  display: 'flex', alignItems: 'center', padding: '0 0.75rem',
+                  background: 'var(--bg-raised)', border: '1.5px solid var(--border)',
+                  borderRadius: 'var(--radius-sm)', fontSize: '0.95rem', whiteSpace: 'nowrap',
+                }}>
+                  🇺🇬 +256
+                </div>
+                <input
+                  className={`input ${errors.phone ? 'input-error' : ''}`}
+                  type="tel"
+                  placeholder="771 234 567"
+                  value={form.phone}
+                  onChange={e => change('phone', e.target.value)}
+                />
+              </div>
+              {errors.phone && <span className="form-error">{errors.phone}</span>}
+            </div>
+          ) : (
+            <div className="input-group">
+              <label className="input-label">Email</label>
+              <input
+                className={`input ${errors.email ? 'input-error' : ''}`}
+                type="email"
+                placeholder="you@example.com"
+                value={form.email}
+                onChange={e => change('email', e.target.value)}
+              />
+              {errors.email && <span className="form-error">{errors.email}</span>}
+            </div>
+          )}
 
           <div className="input-group">
             <label className="input-label">Username</label>
@@ -115,7 +160,7 @@ export default function Register() {
               autoComplete="username"
               placeholder="CoolPlayer256"
               value={form.username}
-              onChange={(e) => change('username', e.target.value)}
+              onChange={e => change('username', e.target.value)}
             />
             {errors.username && <span className="form-error">{errors.username}</span>}
           </div>
@@ -126,9 +171,9 @@ export default function Register() {
               className={`input ${errors.password ? 'input-error' : ''}`}
               type="password"
               autoComplete="new-password"
-              placeholder="Min. 8 characters"
+              placeholder="Min. 6 characters"
               value={form.password}
-              onChange={(e) => change('password', e.target.value)}
+              onChange={e => change('password', e.target.value)}
             />
             {errors.password && <span className="form-error">{errors.password}</span>}
           </div>

@@ -7,16 +7,16 @@ export default function Login() {
   const [form, setForm] = useState({ login: '', password: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const login = useAuthStore((s) => s.login)
+  const login = useAuthStore(s => s.login)
   const navigate = useNavigate()
   const location = useLocation()
   const from = location.state?.from?.pathname || '/dashboard'
 
-  const change = (k, v) => { setForm((p) => ({ ...p, [k]: v })); setError('') }
+  const change = (k, v) => { setForm(p => ({ ...p, [k]: v })); setError('') }
 
   const submit = async (e) => {
     e.preventDefault()
-    if (!form.login || !form.password) return setError('Both fields are required')
+    if (!form.login || !form.password) return setError('Phone/username and password required')
     setLoading(true)
     try {
       await login(form)
@@ -30,10 +30,7 @@ export default function Login() {
   }
 
   return (
-    <div
-      className="flex-center"
-      style={{ minHeight: 'calc(100dvh - 60px)', padding: '2rem 1rem' }}
-    >
+    <div className="flex-center" style={{ minHeight: 'calc(100dvh - 60px)', padding: '2rem 1rem' }}>
       <div className="card" style={{ width: '100%', maxWidth: 400 }}>
         <h2 style={{ marginBottom: '0.25rem' }}>Log In</h2>
         <p style={{ marginBottom: '1.5rem' }}>Good to have you back.</p>
@@ -42,14 +39,14 @@ export default function Login() {
 
         <form onSubmit={submit} className="flex-col gap-md">
           <div className="input-group">
-            <label className="input-label">Username or Email</label>
+            <label className="input-label">Phone Number, Username or Email</label>
             <input
               className="input"
               type="text"
               autoComplete="username"
-              placeholder="CoolPlayer256 or you@example.com"
+              placeholder="0771234567 or CoolPlayer256"
               value={form.login}
-              onChange={(e) => change('login', e.target.value)}
+              onChange={e => change('login', e.target.value)}
             />
           </div>
 
@@ -61,7 +58,7 @@ export default function Login() {
               autoComplete="current-password"
               placeholder="Your password"
               value={form.password}
-              onChange={(e) => change('password', e.target.value)}
+              onChange={e => change('password', e.target.value)}
             />
           </div>
 
