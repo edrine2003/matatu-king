@@ -37,6 +37,8 @@ model User {
   sentMessages        ChatMessage[] @relation("MessageSender")
   tournaments         TournamentParticipant[]
   pushSubscriptions   PushSubscription[]
+  achievements        UserAchievement[]
+  passwordResets      PasswordResetToken[]
 }
 
 model Wallet {
@@ -62,20 +64,25 @@ model WalletTransaction {
 }
 
 model PlayerStats {
-  id          String   @id @default(cuid())
-  userId      String   @unique
-  matatuWins  Int      @default(0)
-  matatuLosses Int     @default(0)
-  ludoWins    Int      @default(0)
-  ludoLosses  Int      @default(0)
-  chessWins   Int      @default(0)
-  chessLosses Int      @default(0)
-  totalWins   Int      @default(0)
-  totalLosses Int      @default(0)
-  rating      Int      @default(1000)
-  updatedAt   DateTime @updatedAt
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  matatuWins   Int      @default(0)
+  matatuLosses Int      @default(0)
+  ludoWins     Int      @default(0)
+  ludoLosses   Int      @default(0)
+  chessWins    Int      @default(0)
+  chessLosses  Int      @default(0)
+  totalWins    Int      @default(0)
+  totalLosses  Int      @default(0)
+  rating       Int      @default(1000)
+  xp           Int      @default(0)
+  level        Int      @default(1)
+  winStreak    Int      @default(0)
+  bestStreak   Int      @default(0)
+  updatedAt    DateTime @updatedAt
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievements UserAchievement[]
 }
 
 model Friendship {
@@ -190,6 +197,42 @@ model PushSubscription {
   endpoint  String   @unique
   p256dh    String
   auth      String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  key         String   @unique  // e.g. "first_win", "win_streak_5"
+  name        String
+  description String
+  icon        String
+  xpReward    Int      @default(50)
+  createdAt   DateTime @default(now())
+
+  users       UserAchievement[]
+}
+
+model UserAchievement {
+  id            String   @id @default(cuid())
+  userId        String
+  achievementId String
+  earnedAt      DateTime @default(now())
+
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stats         PlayerStats @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
   createdAt DateTime @default(now())
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)

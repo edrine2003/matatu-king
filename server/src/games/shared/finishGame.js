@@ -3,6 +3,7 @@
  * Skips stat/ELO updates for guest players (id starts with "guest_").
  */
 const prisma = require('../../db');
+const { processMatchResult } = require('../../utils/progression');
 
 function isGuest(pid) {
   return pid && pid.startsWith('guest_');
@@ -64,6 +65,21 @@ async function finishGameShared(session, winnerId, reason, {
   global._io?.to(`room:${session.roomId}`).emit(`${gameType}:gameover`, {
     roomCode: session.roomCode, winnerId, reason, newRatings,
   });
+
+  // Award XP and check achievements for real players
+  for (const pid of realPlayers) {
+    const result = pid === winnerId ? 'win' : (winnerId === null ? 'draw' : 'loss');
+    const rating = newRatings[pid] || 1000;
+    const prog = await processMatchResult(pid, result === 'draw' ? 'loss' : result, gameType, rating);
+    if (prog && global._io) {
+      global._io.to(`user:${pid}`).emit('progression:update', {
+        xpGained: prog.xpGained,
+        newLevel: prog.newLevel,
+        levelUp:  prog.levelUp,
+        unlockedAchievements: prog.unlockedAchievements,
+      });
+    }
+  }
 }
 
 module.exports = { finishGameShared, isGuest };

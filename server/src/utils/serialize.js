@@ -26,24 +26,45 @@ function publicUser(user) {
 async function fullProfile(userId) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    include: { stats: true, wallet: true },
+    include: {
+      stats: { include: { achievements: { include: { achievement: true } } } },
+      wallet: true,
+    },
   });
   if (!user) return null;
+  const { computeLevel, xpForLevel } = require('../utils/progression');
+  const xp    = user.stats?.xp    || 0;
+  const level = user.stats?.level || 1;
+  const xpThisLevel = xp - Array.from({ length: level - 1 }, (_, i) => xpForLevel(i + 1)).reduce((a, b) => a + b, 0);
+  const xpNeeded    = xpForLevel(level);
+
   return {
     ...publicUser(user),
     stats: user.stats
       ? {
-          rating: user.stats.rating,
-          totalWins: user.stats.totalWins,
-          totalLosses: user.stats.totalLosses,
-          matatu: { wins: user.stats.matatuWins, losses: user.stats.matatuLosses },
-          ludo: { wins: user.stats.ludoWins, losses: user.stats.ludoLosses },
-          chess: { wins: user.stats.chessWins, losses: user.stats.chessLosses },
+          rating:       user.stats.rating,
+          xp:           user.stats.xp,
+          level:        user.stats.level,
+          xpThisLevel,
+          xpNeeded,
+          xpPercent:    Math.min(100, Math.round((xpThisLevel / xpNeeded) * 100)),
+          winStreak:    user.stats.winStreak,
+          bestStreak:   user.stats.bestStreak,
+          totalWins:    user.stats.totalWins,
+          totalLosses:  user.stats.totalLosses,
+          matatu:       { wins: user.stats.matatuWins,  losses: user.stats.matatuLosses },
+          ludo:         { wins: user.stats.ludoWins,    losses: user.stats.ludoLosses },
+          chess:        { wins: user.stats.chessWins,   losses: user.stats.chessLosses },
+          achievements: (user.stats.achievements || []).map(ua => ({
+            key:         ua.achievement.key,
+            name:        ua.achievement.name,
+            description: ua.achievement.description,
+            icon:        ua.achievement.icon,
+            earnedAt:    ua.earnedAt,
+          })),
         }
       : null,
-    wallet: user.wallet
-      ? { demoBalance: user.wallet.demoBalance }
-      : null,
+    wallet: user.wallet ? { demoBalance: user.wallet.demoBalance } : null,
   };
 }
 

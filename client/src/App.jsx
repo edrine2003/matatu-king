@@ -31,6 +31,13 @@ import ChessReplay from './pages/ChessReplay'
 // Admin
 import Admin from './pages/Admin'
 
+// New Phase 2 pages
+import ForgotPassword from './pages/ForgotPassword'
+import Settings from './pages/Settings'
+import Help from './pages/Help'
+
+import ProgressionToast from './components/ProgressionToast'
+
 const GAME_PATHS = ['/play/matatu/:code', '/play/ludo/:code', '/play/chess/:code']
 
 function isGamePath(pathname) {
@@ -73,6 +80,9 @@ export default function App() {
         <Route path="/history"     element={<RequireAuth><History /></RequireAuth>} />
         <Route path="/history/:matchId/replay" element={<RequireAuth><ChessReplay /></RequireAuth>} />
         <Route path="/admin"       element={<RequireAuth><Admin /></RequireAuth>} />
+        <Route path="/settings"    element={<RequireAuth><Settings /></RequireAuth>} />
+        <Route path="/help"        element={<Help />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
 
         {/* Full-screen game pages (no layout wrapper) */}
         <Route path="/play/matatu/:code" element={<RequireAuth><MatatuGame /></RequireAuth>} />
@@ -83,7 +93,7 @@ export default function App() {
       </Routes>
 
       <Toasts />
-      {/* Guest signup prompt — shown on game pages for guest users */}
+      <ProgressionToast />      {/* Guest signup prompt — shown on game pages for guest users */}
       {isGuest && showGuestPrompt && (
         <Routes>
           {GAME_PATHS.map(p => (

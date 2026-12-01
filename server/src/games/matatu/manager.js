@@ -4,6 +4,7 @@
  */
 const prisma = require('../../db');
 const engine = require('./engine');
+const { processMatchResult } = require('../../utils/progression');
 
 // roomId -> game session
 const sessions = new Map();
@@ -176,6 +177,21 @@ async function finishGame(session, winnerId, reason = 'win') {
     reason,
     newRatings,
   });
+
+  // Award XP and achievements
+  for (const pid of realPlayers) {
+    const result = pid === winnerId ? 'win' : 'loss';
+    const rating = newRatings[pid] || 1000;
+    const prog = await processMatchResult(pid, result, 'matatu', rating);
+    if (prog && global._io) {
+      global._io.to(`user:${pid}`).emit('progression:update', {
+        xpGained: prog.xpGained,
+        newLevel: prog.newLevel,
+        levelUp: prog.levelUp,
+        unlockedAchievements: prog.unlockedAchievements,
+      });
+    }
+  }
 }
 
 module.exports = {

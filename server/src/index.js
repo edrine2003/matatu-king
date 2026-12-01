@@ -29,7 +29,9 @@ const tournamentRoutes  = require('./routes/tournament.routes');
 const historyRoutes     = require('./routes/history.routes');
 const pushRoutes        = require('./routes/push.routes');
 const adminRoutes       = require('./routes/admin.routes');
-const guestRoutes       = require('./routes/guest.routes');
+const guestRoutes        = require('./routes/guest.routes');
+const achievementsRoutes = require('./routes/achievements.routes');
+const passwordResetRoutes= require('./routes/passwordReset.routes');
 
 const app = express();
 const server = http.createServer(app);
@@ -74,6 +76,8 @@ app.use('/api/history',     historyRoutes);
 app.use('/api/push',        pushRoutes);
 app.use('/api/admin',       adminRoutes);
 app.use('/api/guest',       guestRoutes);
+app.use('/api/achievements',achievementsRoutes);
+app.use('/api/auth/password',passwordResetRoutes);
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', ts: Date.now() }));
 
@@ -83,6 +87,10 @@ app.use((err, _req, res, _next) => {
 });
 
 initSockets(server, config.clientOrigin);
+
+// Seed achievements table
+const { seedAchievements } = require('./utils/progression');
+seedAchievements().catch(err => console.error('Achievement seed error:', err));
 
 server.listen(config.port, () => {
   console.log(`\n🎮 PlayZone Uganda API ready on http://localhost:${config.port}`);

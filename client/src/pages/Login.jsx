@@ -102,6 +102,12 @@ export default function Login() {
             </button>
           </form>
 
+          <div style={{ textAlign: 'center', marginTop: '0.75rem' }}>
+            <Link to="/forgot-password" className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              Forgot your password?
+            </Link>
+          </div>
+
           <div className="separator" style={{ margin: '1.5rem 0' }} />
 
           <p className="text-sm text-secondary" style={{ textAlign: 'center' }}>
