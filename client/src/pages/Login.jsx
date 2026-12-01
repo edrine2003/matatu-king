@@ -7,10 +7,10 @@ export default function Login() {
   const [form, setForm] = useState({ login: '', password: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const login = useAuthStore(s => s.login)
+  const login    = useAuthStore(s => s.login)
   const navigate = useNavigate()
   const location = useLocation()
-  const from = location.state?.from?.pathname || '/dashboard'
+  const from     = location.state?.from?.pathname || '/dashboard'
 
   const change = (k, v) => { setForm(p => ({ ...p, [k]: v })); setError('') }
 
@@ -30,47 +30,87 @@ export default function Login() {
   }
 
   return (
-    <div className="flex-center" style={{ minHeight: 'calc(100dvh - 60px)', padding: '2rem 1rem' }}>
-      <div className="card" style={{ width: '100%', maxWidth: 400 }}>
-        <h2 style={{ marginBottom: '0.25rem' }}>Log In</h2>
-        <p style={{ marginBottom: '1.5rem' }}>Good to have you back.</p>
-
-        {error && <p className="form-error" style={{ marginBottom: '1rem' }}>{error}</p>}
-
-        <form onSubmit={submit} className="flex-col gap-md">
-          <div className="input-group">
-            <label className="input-label">Phone Number, Username or Email</label>
-            <input
-              className="input"
-              type="text"
-              autoComplete="username"
-              placeholder="0771234567 or CoolPlayer256"
-              value={form.login}
-              onChange={e => change('login', e.target.value)}
-            />
+    <div
+      className="flex-center"
+      style={{
+        minHeight: 'calc(100dvh - 60px)',
+        padding: '2rem 1rem',
+        background: 'radial-gradient(ellipse 60% 50% at 50% 0%, rgba(139,92,246,0.1) 0%, transparent 60%)',
+      }}
+    >
+      <div style={{ width: '100%', maxWidth: 420 }}>
+        {/* Header */}
+        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+          <div style={{
+            width: 56, height: 56,
+            background: 'linear-gradient(135deg, #8B5CF6, #22D3EE)',
+            borderRadius: 'var(--radius-md)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: '1.5rem', margin: '0 auto 1rem',
+            boxShadow: '0 0 24px rgba(139,92,246,0.4)',
+          }}>
+            🎮
           </div>
+          <h2 className="font-display" style={{ marginBottom: '0.25rem' }}>Welcome Back</h2>
+          <p className="text-sm text-secondary">Sign in to your PlayZone account</p>
+        </div>
 
-          <div className="input-group">
-            <label className="input-label">Password</label>
-            <input
-              className="input"
-              type="password"
-              autoComplete="current-password"
-              placeholder="Your password"
-              value={form.password}
-              onChange={e => change('password', e.target.value)}
-            />
-          </div>
+        {/* Card */}
+        <div className="card card-glass" style={{ padding: '2rem' }}>
+          {error && (
+            <div style={{
+              background: 'rgba(239,68,68,0.1)',
+              border: '1px solid rgba(239,68,68,0.3)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '0.65rem 1rem',
+              marginBottom: '1.25rem',
+              fontSize: '0.85rem',
+              color: 'var(--red)',
+              display: 'flex', alignItems: 'center', gap: '0.5rem',
+            }}>
+              ⚠️ {error}
+            </div>
+          )}
 
-          <button className="btn btn-primary btn-block btn-lg" disabled={loading}>
-            {loading ? <span className="spinner spinner-sm" /> : 'Log In'}
-          </button>
-        </form>
+          <form onSubmit={submit} className="flex-col gap-md">
+            <div className="input-group">
+              <label className="input-label">Phone, Username or Email</label>
+              <input
+                className="input"
+                type="text"
+                autoComplete="username"
+                placeholder="0771234567 or YourUsername"
+                value={form.login}
+                onChange={e => change('login', e.target.value)}
+              />
+            </div>
 
-        <p className="text-sm text-secondary" style={{ marginTop: '1rem', textAlign: 'center' }}>
-          No account yet?{' '}
-          <Link to="/register" className="text-gold font-semibold">Sign up free</Link>
-        </p>
+            <div className="input-group">
+              <label className="input-label">Password</label>
+              <input
+                className="input"
+                type="password"
+                autoComplete="current-password"
+                placeholder="Your password"
+                value={form.password}
+                onChange={e => change('password', e.target.value)}
+              />
+            </div>
+
+            <button className="btn btn-primary btn-block btn-lg" disabled={loading} style={{ marginTop: '0.5rem' }}>
+              {loading ? <><span className="spinner spinner-sm" /> Signing in…</> : '⚡ Sign In'}
+            </button>
+          </form>
+
+          <div className="separator" style={{ margin: '1.5rem 0' }} />
+
+          <p className="text-sm text-secondary" style={{ textAlign: 'center' }}>
+            Don't have an account?{' '}
+            <Link to="/register" className="font-semibold" style={{ color: 'var(--cyan)' }}>
+              Create one free →
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   )

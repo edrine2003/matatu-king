@@ -27,6 +27,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "prisma": "^5.22.0"
   },
   "allowScripts": {
