@@ -15,13 +15,9 @@ export default function Wallet() {
   })
 
   const topup = useMutation({
-    mutationFn: (amt) => api.post('/wallet/topup', { amount: amt }),
-    onSuccess: () => {
-      qc.invalidateQueries(['wallet'])
-      qc.invalidateQueries(['me'])
-      toast.success('Demo credits added!')
-    },
-    onError: (err) => toast.error(err.message),
+    mutationFn: amt => api.post('/wallet/topup', { amount: amt }),
+    onSuccess: () => { qc.invalidateQueries(['wallet']); qc.invalidateQueries(['me']); toast.success('Demo credits added!') },
+    onError: e => toast.error(e.message),
   })
 
   const wallet = data?.wallet
@@ -29,33 +25,47 @@ export default function Wallet() {
   return (
     <div className="page">
       <div className="container" style={{ paddingTop: '1.5rem', paddingBottom: '2rem', maxWidth: 640 }}>
-        <h2 style={{ marginBottom: '1rem' }}>💳 Wallet</h2>
+
+        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+          <span className="badge badge-green" style={{ marginBottom: '0.75rem' }}>DEMO MODE</span>
+          <h2 className="font-display"><span className="gradient-text">WALLET</span></h2>
+          <p className="text-sm text-secondary">Practice balance — no real money involved</p>
+        </div>
 
         {/* Balance card */}
         <div
           className="card"
           style={{
             marginBottom: '1.5rem',
-            background: 'linear-gradient(135deg, #1a2235 0%, #2a1f3d 100%)',
+            background: 'linear-gradient(135deg, rgba(16,185,129,0.12) 0%, rgba(34,211,238,0.06) 100%)',
+            border: '1px solid rgba(16,185,129,0.3)',
             textAlign: 'center',
-            padding: '2rem 1.5rem',
+            padding: '2.5rem 1.5rem',
+            position: 'relative',
+            overflow: 'hidden',
           }}
         >
-          <div className="text-secondary text-sm">Demo Balance</div>
-          <div style={{ fontSize: '3rem', fontWeight: 800, color: 'var(--green)', margin: '0.5rem 0' }}>
+          <div style={{
+            position: 'absolute', top: -60, right: -60,
+            width: 200, height: 200, borderRadius: '50%',
+            background: 'radial-gradient(circle, rgba(16,185,129,0.15) 0%, transparent 70%)',
+            pointerEvents: 'none',
+          }} />
+          <div className="text-sm text-secondary" style={{ marginBottom: '0.5rem' }}>Demo Balance</div>
+          <div style={{ fontSize: '3.5rem', fontWeight: 900, color: 'var(--green)', lineHeight: 1, marginBottom: '0.5rem' }}>
             {isLoading ? '…' : (wallet?.demoBalance ?? 0).toLocaleString()}
           </div>
-          <div className="badge badge-gold">POINTS</div>
+          <span className="badge badge-green">POINTS</span>
           <p className="text-xs text-muted" style={{ marginTop: '1rem' }}>
-            🔒 Demo mode — no real money involved
+            🔒 For entertainment only · Real-money gaming requires regulatory approval
           </p>
         </div>
 
         {/* Top up */}
-        <h3 style={{ marginBottom: '0.75rem' }}>Add Demo Credits</h3>
         <div className="card" style={{ marginBottom: '1.5rem' }}>
-          <div className="flex-center gap-sm" style={{ flexWrap: 'wrap', marginBottom: '1rem' }}>
-            {TOPUP_OPTIONS.map((n) => (
+          <h3 style={{ marginBottom: '1rem' }}>Add Demo Credits</h3>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+            {TOPUP_OPTIONS.map(n => (
               <button
                 key={n}
                 className={`btn btn-sm ${amount === n ? 'btn-primary' : 'btn-ghost'}`}
@@ -68,12 +78,10 @@ export default function Wallet() {
           <div className="flex-center gap-sm">
             <input
               className="input"
-              type="number"
-              min="1"
-              max="10000"
+              type="number" min="1" max="10000"
               value={amount}
-              onChange={(e) => setAmount(Math.min(10000, Math.max(1, Number(e.target.value) || 0)))}
-              style={{ maxWidth: 120 }}
+              onChange={e => setAmount(Math.min(10000, Math.max(1, Number(e.target.value) || 0)))}
+              style={{ maxWidth: 130 }}
             />
             <button
               className="btn btn-success"
@@ -83,17 +91,12 @@ export default function Wallet() {
               {topup.isPending ? <span className="spinner spinner-sm" /> : `Add ${amount.toLocaleString()} pts`}
             </button>
           </div>
-          <p className="text-xs text-muted" style={{ marginTop: '0.75rem' }}>
-            These are practice points only. Real-money gaming will be added once the platform is licensed.
-          </p>
         </div>
 
         {/* Transaction history */}
         <h3 style={{ marginBottom: '0.75rem' }}>Recent Activity</h3>
         {isLoading ? (
-          <div className="flex-center" style={{ padding: '2rem' }}>
-            <span className="spinner" />
-          </div>
+          <div className="flex-center" style={{ padding: '2rem' }}><span className="spinner" /></div>
         ) : !wallet || wallet.transactions.length === 0 ? (
           <div className="empty-state">
             <div className="empty-icon">🧾</div>
@@ -101,15 +104,25 @@ export default function Wallet() {
           </div>
         ) : (
           <div className="flex-col gap-xs">
-            {wallet.transactions.map((t) => (
-              <div key={t.id} className="card flex-between" style={{ padding: '0.75rem 1rem' }}>
+            {wallet.transactions.map(t => (
+              <div
+                key={t.id}
+                className="card"
+                style={{
+                  padding: '0.75rem 1rem',
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                }}
+              >
                 <div>
                   <div className="text-sm font-semibold">{t.description}</div>
                   <div className="text-xs text-muted">
-                    {new Date(t.createdAt).toLocaleString('en-UG')}
+                    {new Date(t.createdAt).toLocaleString('en-UG', { dateStyle: 'medium', timeStyle: 'short' })}
                   </div>
                 </div>
-                <span className={`font-bold ${t.type === 'credit' ? 'text-green' : 'text-red'}`}>
+                <span
+                  className="font-bold text-lg"
+                  style={{ color: t.type === 'credit' ? 'var(--green)' : 'var(--red)' }}
+                >
                   {t.type === 'credit' ? '+' : '-'}{t.amount.toLocaleString()}
                 </span>
               </div>

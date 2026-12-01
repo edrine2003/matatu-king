@@ -4,38 +4,47 @@ import api from '../lib/api'
 import useAuthStore from '../store/authStore'
 
 const TABS = [
-  { key: 'overall', label: '🏆 Overall', emoji: '🏆' },
-  { key: 'matatu', label: '🃏 Matatu', emoji: '🃏' },
-  { key: 'ludo', label: '🎲 Ludo', emoji: '🎲' },
-  { key: 'chess', label: '♟️ Chess', emoji: '♟️' },
+  { key: 'overall', label: 'Overall',  emoji: '⭐' },
+  { key: 'matatu',  label: 'Matatu',   emoji: '🃏' },
+  { key: 'ludo',    label: 'Ludo',     emoji: '🎲' },
+  { key: 'chess',   label: 'Chess',    emoji: '♟️' },
 ]
 
-const medals = ['🥇', '🥈', '🥉']
+const MEDALS = ['🥇','🥈','🥉']
 
 export default function Leaderboard() {
   const [tab, setTab] = useState('overall')
-  const me = useAuthStore((s) => s.user)
+  const me = useAuthStore(s => s.user)
 
   const { data, isLoading } = useQuery({
     queryKey: ['leaderboard', tab],
     queryFn: () => api.get(`/leaderboard${tab !== 'overall' ? `?game=${tab}` : ''}`),
   })
-
   const entries = data?.leaderboard || []
 
   return (
     <div className="page">
-      <div className="container" style={{ paddingTop: '1.5rem', paddingBottom: '2rem', maxWidth: 700 }}>
-        <h2 style={{ marginBottom: '1rem' }}>🏆 Leaderboard</h2>
+      <div className="container" style={{ paddingTop: '1.5rem', paddingBottom: '2rem', maxWidth: 760 }}>
 
-        {/* Podium */}
+        {/* Header */}
+        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+          <span className="badge badge-gold" style={{ marginBottom: '0.75rem' }}>GLOBAL RANKINGS</span>
+          <h2 className="font-display">
+            <span className="gradient-text">LEADERBOARD</span>
+          </h2>
+          <p className="text-sm text-secondary">Top players ranked by ELO rating</p>
+        </div>
+
+        {/* Top 3 podium */}
         {entries.length >= 3 && tab === 'overall' && (
-          <div className="grid-3" style={{ marginBottom: '1.5rem', alignItems: 'end' }}>
+          <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '2rem', alignItems: 'flex-end', justifyContent: 'center' }}>
             {[entries[1], entries[0], entries[2]].map((e, i) => {
-              const heights = ['100px', '130px', '80px']
+              const heights = [110, 140, 90]
               const pos = i === 1 ? 0 : i === 0 ? 1 : 2
+              const cols = ['rgba(148,163,184,0.15)', 'rgba(252,211,77,0.15)', 'rgba(217,119,6,0.15)']
+              const borders = ['rgba(148,163,184,0.4)', 'rgba(252,211,77,0.5)', 'rgba(217,119,6,0.4)']
               return (
-                <div key={e.player.id} style={{ textAlign: 'center' }}>
+                <div key={e.player.id} style={{ flex: 1, textAlign: 'center' }}>
                   <div
                     className="card"
                     style={{
@@ -43,17 +52,18 @@ export default function Leaderboard() {
                       display: 'flex', flexDirection: 'column',
                       alignItems: 'center', justifyContent: 'flex-end',
                       paddingBottom: '0.75rem',
-                      border: `2px solid ${pos === 0 ? '#fbbf24' : pos === 1 ? '#94a3b8' : '#d97706'}`,
+                      background: cols[pos],
+                      border: `1.5px solid ${borders[pos]}`,
                     }}
                   >
-                    <span className="avatar avatar-lg" style={{ background: e.player.avatar?.color }}>
+                    <span className="avatar" style={{ background: e.player.avatar?.color, width: 36, height: 36, fontSize: '1rem' }}>
                       {e.player.avatar?.emoji}
                     </span>
-                    <div className="font-semibold text-sm" style={{ marginTop: '0.35rem' }}>
-                      {medals[pos]}
+                    <div style={{ fontSize: '1.2rem', marginTop: '0.25rem' }}>{MEDALS[pos]}</div>
+                    <div className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+                      {e.player.username}
                     </div>
-                    <div className="text-xs text-secondary">{e.player.username}</div>
-                    <div className="text-gold font-bold text-sm">{e.rating} ELO</div>
+                    <div className="text-xs" style={{ color: 'var(--cyan)' }}>{e.rating}</div>
                   </div>
                 </div>
               )
@@ -61,54 +71,67 @@ export default function Leaderboard() {
           </div>
         )}
 
-        <div className="tabs" style={{ marginBottom: '1rem' }}>
-          {TABS.map((t) => (
+        {/* Tabs */}
+        <div className="tabs" style={{ marginBottom: '1.25rem' }}>
+          {TABS.map(t => (
             <button key={t.key} className={`tab ${tab === t.key ? 'active' : ''}`} onClick={() => setTab(t.key)}>
-              {t.label}
+              {t.emoji} {t.label}
             </button>
           ))}
         </div>
 
+        {/* List */}
         {isLoading ? (
-          <div className="flex-center" style={{ padding: '3rem' }}>
-            <span className="spinner" />
-          </div>
+          <div className="flex-center" style={{ padding: '3rem' }}><span className="spinner spinner-lg" /></div>
         ) : entries.length === 0 ? (
           <div className="empty-state">
             <div className="empty-icon">🏆</div>
-            No ranked players yet — play a match to appear here!
+            No ranked players yet. Play a match to appear here!
           </div>
         ) : (
           <div className="flex-col gap-xs">
-            {entries.map((e) => (
-              <div
-                key={e.player.id}
-                className="card flex-between"
-                style={{
-                  padding: '0.75rem 1rem',
-                  ...(e.player.id === me?.id ? { border: '1.5px solid var(--gold)', background: 'rgba(245,158,11,.06)' } : {}),
-                }}
-              >
-                <div className="flex-center gap-sm">
-                  <span style={{ width: 28, textAlign: 'center', fontWeight: 700 }} className={e.rank <= 3 ? `rank-${e.rank}` : 'text-muted'}>
-                    {e.rank <= 3 ? medals[e.rank - 1] : e.rank}
+            {entries.map(e => {
+              const isMe = e.player.id === me?.id
+              return (
+                <div
+                  key={e.player.id}
+                  className="card"
+                  style={{
+                    padding: '0.75rem 1rem',
+                    display: 'flex', alignItems: 'center', gap: '1rem',
+                    background: isMe ? 'rgba(139,92,246,0.1)' : 'var(--bg-card)',
+                    border: isMe ? '1.5px solid rgba(139,92,246,0.4)' : '1px solid var(--border)',
+                  }}
+                >
+                  {/* Rank */}
+                  <span style={{
+                    width: 32, textAlign: 'center', flexShrink: 0,
+                    fontWeight: 800, fontSize: '0.9rem',
+                    color: e.rank <= 3 ? ['#FCD34D','#94A3B8','#D97706'][e.rank-1] : 'var(--text-muted)',
+                  }}>
+                    {e.rank <= 3 ? MEDALS[e.rank-1] : e.rank}
                   </span>
+
+                  {/* Player */}
                   <span className="avatar avatar-sm" style={{ background: e.player.avatar?.color }}>
                     {e.player.avatar?.emoji}
                   </span>
-                  <span className={`font-semibold ${e.player.id === me?.id ? 'text-gold' : ''}`}>
+                  <span className="font-semibold" style={{ flex: 1, color: isMe ? 'var(--purple-lt)' : 'var(--text-primary)' }}>
                     {e.player.username}
+                    {isMe && <span className="badge badge-purple text-xs" style={{ marginLeft: '0.4rem' }}>You</span>}
                   </span>
+
+                  {/* Stats */}
+                  <div className="flex-center gap-sm" style={{ flexShrink: 0 }}>
+                    <span className="text-sm">
+                      <span style={{ color: 'var(--green)', fontWeight: 600 }}>{e.gameWins}W</span>
+                      <span className="text-muted"> / {e.totalLosses}L</span>
+                    </span>
+                    <span className="badge badge-cyan">{e.rating} ELO</span>
+                  </div>
                 </div>
-                <div className="flex-center gap-md">
-                  <span className="text-sm">
-                    <span className="text-green font-semibold">{e.gameWins}W</span>
-                    <span className="text-muted"> / {e.totalLosses}L</span>
-                  </span>
-                  <span className="badge badge-gold">{e.rating} ELO</span>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>

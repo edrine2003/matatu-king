@@ -1,88 +1,108 @@
-/**
- * VsBotModal — lets a player pick a game and difficulty to play vs the computer.
- */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getSocket } from '../lib/socket'
 import { toast } from '../store/uiStore'
 
 const GAMES = [
-  { slug: 'matatu', label: 'Matatu', emoji: '🃏', color: '#f59e0b', desc: 'Ugandan card shedding game' },
-  { slug: 'ludo',   label: 'Ludo',   emoji: '🎲', color: '#10b981', desc: 'Race your pieces home' },
-  { slug: 'chess',  label: 'Chess',  emoji: '♟️', color: '#8b5cf6', desc: 'The classic strategy game' },
+  { slug: 'matatu', label: 'Matatu', emoji: '🃏', grad: 'linear-gradient(135deg,#F59E0B,#EF4444)', color: '#F59E0B' },
+  { slug: 'ludo',   label: 'Ludo',   emoji: '🎲', grad: 'linear-gradient(135deg,#10B981,#22D3EE)', color: '#10B981' },
+  { slug: 'chess',  label: 'Chess',  emoji: '♟️', grad: 'linear-gradient(135deg,#8B5CF6,#3B82F6)', color: '#8B5CF6' },
 ]
 
 const DIFFICULTIES = [
-  { key: 'easy',   label: '😊 Easy',   desc: 'Random moves — good for beginners' },
-  { key: 'medium', label: '🧠 Medium', desc: 'Smart play — a decent challenge' },
-  { key: 'hard',   label: '💀 Hard',   desc: 'Strategic — will punish mistakes' },
+  { key: 'easy',   label: '😊 Easy',   desc: 'Random moves — perfect for beginners',     color: 'var(--green)' },
+  { key: 'medium', label: '🧠 Medium', desc: 'Smart play — a decent challenge',           color: 'var(--gold)' },
+  { key: 'hard',   label: '💀 Hard',   desc: 'Strategic — will punish every mistake',    color: 'var(--red)' },
 ]
 
-const GAME_ROUTES = {
-  matatu: (code) => `/play/matatu/${code}`,
-  ludo:   (code) => `/play/ludo/${code}`,
-  chess:  (code) => `/play/chess/${code}`,
+const ROUTES = {
+  matatu: c => `/play/matatu/${c}`,
+  ludo:   c => `/play/ludo/${c}`,
+  chess:  c => `/play/chess/${c}`,
 }
 
 export default function VsBotModal({ onClose }) {
-  const [gameType, setGameType] = useState('matatu')
+  const [gameType,   setGameType]   = useState('matatu')
   const [difficulty, setDifficulty] = useState('medium')
-  const [loading, setLoading] = useState(false)
+  const [loading,    setLoading]    = useState(false)
   const navigate = useNavigate()
 
   const start = () => {
     const socket = getSocket()
     if (!socket) { toast.error('Not connected — please refresh'); return }
     setLoading(true)
-    socket.emit('game:vsBot', { gameType, difficulty }, (res) => {
+    socket.emit('game:vsBot', { gameType, difficulty }, res => {
       setLoading(false)
       if (res?.error) { toast.error(res.error); return }
       toast.success(`Playing vs ${res.botName}!`)
       onClose()
-      navigate(GAME_ROUTES[gameType](res.roomCode))
+      navigate(ROUTES[gameType](res.roomCode))
     })
-    // Timeout fallback
-    setTimeout(() => { if (loading) { setLoading(false); toast.error('Timed out — try again') } }, 10000)
+    setTimeout(() => { setLoading(false) }, 10000)
   }
+
+  const selGame = GAMES.find(g => g.slug === gameType)
 
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 440 }}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
         <button className="modal-close" onClick={onClose}>✕</button>
-        <h3 style={{ marginBottom: '0.25rem' }}>🤖 Play vs Computer</h3>
-        <p className="text-secondary text-sm" style={{ marginBottom: '1.25rem' }}>
-          Instant match — no waiting for other players.
-        </p>
 
-        {/* Game picker */}
-        <span className="input-label">Choose game</span>
-        <div className="grid-3" style={{ margin: '0.5rem 0 1.25rem' }}>
+        <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+          <div style={{
+            width: 56, height: 56,
+            background: 'linear-gradient(135deg, #6366F1, #22D3EE)',
+            borderRadius: 'var(--radius-md)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: '1.6rem', margin: '0 auto 0.75rem',
+            boxShadow: '0 0 20px rgba(99,102,241,0.4)',
+          }}>
+            🤖
+          </div>
+          <h3 className="font-display" style={{ letterSpacing: '0.05em', marginBottom: '0.25rem' }}>
+            VS COMPUTER
+          </h3>
+          <p className="text-sm text-secondary">Instant match · No waiting for opponents</p>
+        </div>
+
+        {/* Game */}
+        <span className="input-label" style={{ display: 'block', marginBottom: '0.5rem' }}>Choose Game</span>
+        <div className="grid-3" style={{ marginBottom: '1.25rem', gap: '0.5rem' }}>
           {GAMES.map(g => (
-            <button key={g.slug} onClick={() => setGameType(g.slug)}
-              className="card"
+            <button
+              key={g.slug}
+              onClick={() => setGameType(g.slug)}
               style={{
-                textAlign: 'center', cursor: 'pointer', padding: '0.75rem 0.5rem',
+                padding: '0.75rem 0.5rem',
+                borderRadius: 'var(--radius-md)',
                 border: gameType === g.slug ? `2px solid ${g.color}` : '1px solid var(--border)',
+                background: gameType === g.slug ? `${g.color}12` : 'var(--bg-raised)',
+                textAlign: 'center', cursor: 'pointer',
+                transition: 'all var(--fast)',
               }}
             >
-              <div style={{ fontSize: '1.6rem' }}>{g.emoji}</div>
-              <div className="text-xs font-semibold" style={{ marginTop: '0.25rem' }}>{g.label}</div>
+              <div style={{ fontSize: '1.4rem' }}>{g.emoji}</div>
+              <div className="text-xs font-semibold" style={{ marginTop: '0.3rem', color: gameType === g.slug ? g.color : 'var(--text-secondary)' }}>
+                {g.label}
+              </div>
             </button>
           ))}
         </div>
 
         {/* Difficulty */}
-        <span className="input-label">Difficulty</span>
-        <div className="flex-col gap-xs" style={{ margin: '0.5rem 0 1.5rem' }}>
+        <span className="input-label" style={{ display: 'block', marginBottom: '0.5rem' }}>Difficulty</span>
+        <div className="flex-col gap-xs" style={{ marginBottom: '1.5rem' }}>
           {DIFFICULTIES.map(d => (
-            <button key={d.key} onClick={() => setDifficulty(d.key)}
+            <button
+              key={d.key}
+              onClick={() => setDifficulty(d.key)}
               style={{
-                padding: '0.6rem 0.9rem',
-                borderRadius: 8,
-                border: `1.5px solid ${difficulty === d.key ? 'var(--gold)' : 'var(--border)'}`,
-                background: difficulty === d.key ? 'rgba(245,158,11,.1)' : 'var(--bg-raised)',
+                padding: '0.7rem 1rem',
+                borderRadius: 'var(--radius-sm)',
+                border: difficulty === d.key ? `1.5px solid ${d.color}` : '1px solid var(--border)',
+                background: difficulty === d.key ? `${d.color}12` : 'var(--bg-raised)',
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                cursor: 'pointer',
+                cursor: 'pointer', transition: 'all var(--fast)',
               }}
             >
               <span className="font-semibold text-sm">{d.label}</span>
@@ -91,9 +111,14 @@ export default function VsBotModal({ onClose }) {
           ))}
         </div>
 
-        <button className="btn btn-primary btn-block btn-lg" onClick={start} disabled={loading}>
+        <button
+          className="btn btn-block btn-lg"
+          style={{ background: selGame?.grad, color: '#fff', border: 'none', fontWeight: 700 }}
+          onClick={start}
+          disabled={loading}
+        >
           {loading
-            ? <><span className="spinner spinner-sm" /> Setting up game…</>
+            ? <><span className="spinner spinner-sm" /> Setting up…</>
             : '▶ Start Game'}
         </button>
       </div>
