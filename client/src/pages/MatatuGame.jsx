@@ -24,45 +24,62 @@ import { getSocket } from '../lib/socket'
 import api from '../lib/api'
 import { toast } from '../store/uiStore'
 import SpectatorBanner from '../components/SpectatorBanner'
+import InGameChat from '../components/InGameChat'
+import '../components/CardAnimations.css'
 
 // ─── card appearance helpers ─────────────────────────────────────────────────
 const SUIT_COLOR = { '♠': '#e2e8f0', '♣': '#e2e8f0', '♥': '#f87171', '♦': '#f87171' }
-const RANK_LABEL = { J: 'J', Q: 'Q', K: 'K', A: 'A' }
+const SPECIAL_RANKS = new Set(['8', 'J', 'Q', 'K', 'A', '1'])
 
-function CardFace({ card, onClick, selected, playable, small }) {
+function CardFace({ card, onClick, selected, playable, small, animClass }) {
   if (!card) return null
-  const color = SUIT_COLOR[card.suit] || '#e2e8f0'
-  const size = small ? 44 : 70
+  const color   = SUIT_COLOR[card.suit] || '#e2e8f0'
+  const isSpecial = SPECIAL_RANKS.has(card.rank)
+  const size    = small ? 44 : 70
   return (
     <button
       onClick={onClick}
+      className={animClass || ''}
       style={{
-        width: size,
-        height: size * 1.4,
+        width: size, height: size * 1.4,
         borderRadius: 8,
         border: selected
-          ? '2.5px solid #f59e0b'
+          ? '2.5px solid var(--cyan)'
           : playable
-          ? '1.5px solid rgba(245,158,11,.5)'
+          ? '1.5px solid rgba(139,92,246,0.6)'
           : '1.5px solid #2a3a55',
         background: selected
-          ? 'rgba(245,158,11,.18)'
+          ? 'rgba(34,211,238,0.15)'
           : playable
-          ? '#1a2a40'
+          ? 'rgba(139,92,246,0.1)'
           : '#111827',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
+        display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
         cursor: onClick && playable ? 'pointer' : 'default',
-        transform: selected ? 'translateY(-10px)' : playable ? 'translateY(-3px)' : 'none',
-        transition: 'transform 150ms ease, border 150ms ease',
+        transform: selected ? 'translateY(-12px) scale(1.08)' : playable ? 'translateY(-3px)' : 'none',
+        transition: 'transform 150ms var(--spring), border 150ms ease, box-shadow 150ms ease',
         flexShrink: 0,
-        boxShadow: selected ? '0 4px 20px rgba(245,158,11,.4)' : '0 2px 8px rgba(0,0,0,.4)',
-        opacity: !onClick || playable ? 1 : 0.55,
+        boxShadow: selected
+          ? '0 6px 24px rgba(34,211,238,0.5)'
+          : playable && isSpecial
+          ? '0 0 12px rgba(245,158,11,0.4)'
+          : playable
+          ? '0 2px 10px rgba(139,92,246,0.3)'
+          : '0 2px 6px rgba(0,0,0,0.4)',
+        opacity: !onClick || playable ? 1 : 0.5,
+        position: 'relative',
       }}
     >
-      <span style={{ fontSize: small ? '0.75rem' : '1.1rem', fontWeight: 700, color }}>
+      {/* Special card corner indicator */}
+      {isSpecial && !small && (
+        <div style={{
+          position: 'absolute', top: 2, right: 3,
+          width: 6, height: 6, borderRadius: '50%',
+          background: 'var(--gold)',
+          boxShadow: '0 0 4px var(--gold)',
+        }} />
+      )}
+      <span style={{ fontSize: small ? '0.75rem' : '1.1rem', fontWeight: 700, color, lineHeight: 1 }}>
         {card.rank}
       </span>
       <span style={{ fontSize: small ? '1rem' : '1.4rem', lineHeight: 1 }}>{card.suit}</span>
@@ -254,6 +271,7 @@ export default function MatatuGame() {
   const [log, setLog] = useState([])
   const [starting, setStarting] = useState(false)
   const [turnBegun, setTurnBegun] = useState(false)
+  const [lastPlayedCard, setLastPlayedCard] = useState(null)
   const logEndRef = useRef(null)
 
   // Room data for user info
@@ -346,8 +364,9 @@ export default function MatatuGame() {
 
   const handlePlaySelected = () => {
     if (!selectedCard) return
+    setLastPlayedCard(selectedCard)
+    setTimeout(() => setLastPlayedCard(null), 500)
     if (selectedCard.rank === '8') {
-      // Will trigger suit picker; play with no suitChoice to trigger server awaitingSuitPick
       socket.emit('matatu:play', { roomCode: code, card: selectedCard })
     } else {
       socket.emit('matatu:play', { roomCode: code, card: selectedCard })
@@ -531,15 +550,12 @@ export default function MatatuGame() {
 
         {/* Match pile (top card) */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.4rem' }}>
-          <div
-            style={{
-              padding: 4,
-              borderRadius: 12,
-              border: '2px solid rgba(245,158,11,.35)',
-              background: 'rgba(245,158,11,.06)',
-            }}
-          >
-            <CardFace card={topCard} />
+          <div style={{
+            padding: 4, borderRadius: 12,
+            border: '2px solid rgba(34,211,238,0.35)',
+            background: 'rgba(34,211,238,0.06)',
+          }}>
+            <CardFace card={topCard} animClass="card-anim-opp" />
           </div>
           <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Match pile</span>
           {activeSuit && (
@@ -672,6 +688,7 @@ export default function MatatuGame() {
           {myHand.map((card, i) => {
             const playable = isCardPlayable(card)
             const sel = selectedCard?.rank === card.rank && selectedCard?.suit === card.suit
+            const wasPlayed = lastPlayedCard?.rank === card.rank && lastPlayedCard?.suit === card.suit
             return (
               <CardFace
                 key={`${card.rank}${card.suit}-${i}`}
@@ -679,6 +696,7 @@ export default function MatatuGame() {
                 onClick={() => handleCardClick(card)}
                 selected={sel}
                 playable={isMyTurn && turnBegun && playable}
+                animClass={wasPlayed ? 'card-anim-play' : 'card-anim-deal'}
               />
             )
           })}

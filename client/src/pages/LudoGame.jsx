@@ -11,6 +11,7 @@ import { toast } from '../store/uiStore'
 import LudoBoard from '../components/LudoBoard'
 import SpectatorBanner from '../components/SpectatorBanner'
 import InGameChat from '../components/InGameChat'
+import DiceRoller from '../components/DiceRoller'
 
 // ─── constants ────────────────────────────────────────────────────────────────
 const COLOR_STYLE = {
@@ -158,6 +159,7 @@ export default function LudoGame() {
 
   const [view, setView] = useState(null)
   const [gameResult, setGameResult] = useState(null)
+  const [rolling, setRolling] = useState(false)
   const logEndRef = useRef(null)
 
   const { data: roomData } = useQuery({
@@ -191,7 +193,11 @@ export default function LudoGame() {
   useEffect(() => { logEndRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [view?.log])
 
   const handleStart = () => socket?.emit('ludo:start', { roomCode: code })
-  const handleRoll  = () => socket?.emit('ludo:roll',  { roomCode: code })
+  const handleRoll  = () => {
+    setRolling(true)
+    setTimeout(() => setRolling(false), 700)
+    socket?.emit('ludo:roll', { roomCode: code })
+  }
   const handleMove  = (pieceIndex) => socket?.emit('ludo:move', { roomCode: code, pieceIndex })
   const handleForfeit = () => {
     if (window.confirm('Forfeit this game?')) socket?.emit('ludo:forfeit', { roomCode: code })
@@ -307,26 +313,20 @@ export default function LudoGame() {
                 🎲 Roll Dice
               </button>
             )}
-            {view?.dice !== null && (
-              <div style={{
-                padding: '0.5rem 1rem',
-                background: '#1a2235',
-                borderRadius: 8,
-                fontSize: '1.5rem',
-                fontWeight: 800,
-                color: 'var(--gold)',
-                border: '1.5px solid var(--border)',
-              }}>
-                {view.dice}
-              </div>
-            )}
+            {/* Animated dice */}
+            <DiceRoller
+              value={view?.dice || 1}
+              rolling={rolling}
+              color={myColor || 'red'}
+              size={52}
+            />
             {canMove && (
-              <span style={{ fontSize: '0.8rem', color: '#10b981' }}>
-                ✅ Click a highlighted piece to move
+              <span style={{ fontSize: '0.8rem', color: 'var(--green)' }}>
+                ✅ Tap a highlighted piece to move
               </span>
             )}
-            {view?.dice !== null && !canMove && (
-              <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>No valid moves for this roll</span>
+            {view?.dice !== null && !canMove && !rolling && (
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>No valid moves</span>
             )}
             {view?.bonusRoll && (
               <span className="badge badge-gold">🎲 Bonus roll!</span>

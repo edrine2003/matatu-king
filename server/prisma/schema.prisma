@@ -5,12 +5,16 @@ generator client {
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
+  // To switch to PostgreSQL for production:
+  // 1. Change provider to "postgresql"
+  // 2. Set DATABASE_URL to your PostgreSQL connection string
+  // 3. Run: npx prisma migrate dev --name init
 }
 
 model User {
   id          String   @id @default(cuid())
-  email       String?  @unique   // now optional
-  phone       String?  @unique   // Ugandan phone number e.g. 0771234567
+  email       String?  @unique
+  phone       String?  @unique
   username    String   @unique
   password    String
   avatarIndex Int      @default(0)
@@ -21,19 +25,11 @@ model User {
   wallet      Wallet?
   stats       PlayerStats?
 
-  // Friendships where this user sent the request
   sentFriendships     Friendship[] @relation("FriendshipSender")
-  // Friendships where this user received the request
   receivedFriendships Friendship[] @relation("FriendshipReceiver")
-
-  // Game rooms created
   createdRooms        GameRoom[]   @relation("RoomCreator")
-  // Room memberships
   roomMemberships     RoomMember[]
-
-  // Match participations
   matchParticipations MatchPlayer[]
-
   sentMessages        ChatMessage[] @relation("MessageSender")
   tournaments         TournamentParticipant[]
   pushSubscriptions   PushSubscription[]
@@ -48,19 +44,35 @@ model Wallet {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions WalletTransaction[]
+  ledger       WalletLedger[]
 }
 
 model WalletTransaction {
   id          String   @id @default(cuid())
   walletId    String
-  type        String   // "credit" | "debit"
+  type        String
   amount      Float
   description String
   createdAt   DateTime @default(now())
 
   wallet      Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+}
+
+model WalletLedger {
+  id             String   @id @default(cuid())
+  walletId       String
+  idempotencyKey String?  @unique
+  type           String
+  amount         Float
+  balanceBefore  Float
+  balanceAfter   Float
+  description    String
+  meta           String   @default("{}")
+  createdAt      DateTime @default(now())
+
+  wallet         Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
 }
 
 model PlayerStats {
@@ -89,11 +101,11 @@ model Friendship {
   id         String   @id @default(cuid())
   senderId   String
   receiverId String
-  status     String   @default("pending") // "pending" | "accepted" | "rejected"
+  status     String   @default("pending")
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  sender     User     @relation("FriendshipSender", fields: [senderId], references: [id], onDelete: Cascade)
+  sender     User     @relation("FriendshipSender",   fields: [senderId],   references: [id], onDelete: Cascade)
   receiver   User     @relation("FriendshipReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
 
   @@unique([senderId, receiverId])
@@ -102,8 +114,8 @@ model Friendship {
 model GameRoom {
   id          String    @id @default(cuid())
   code        String    @unique
-  gameType    String    // "matatu" | "ludo" | "chess"
-  status      String    @default("waiting") // "waiting" | "in_progress" | "finished"
+  gameType    String
+  status      String    @default("waiting")
   isPrivate   Boolean   @default(false)
   maxPlayers  Int       @default(2)
   createdById String
@@ -132,8 +144,8 @@ model Match {
   id          String    @id @default(cuid())
   roomId      String    @unique
   gameType    String
-  status      String    @default("in_progress") // "in_progress" | "finished" | "abandoned"
-  gameState   String    @default("{}") // JSON blob
+  status      String    @default("in_progress")
+  gameState   String    @default("{}")
   startedAt   DateTime  @default(now())
   finishedAt  DateTime?
 
@@ -168,10 +180,10 @@ model ChatMessage {
 model Tournament {
   id          String   @id @default(cuid())
   name        String
-  gameType    String   // "matatu" | "ludo" | "chess"
-  status      String   @default("registration") // "registration" | "active" | "finished"
+  gameType    String
+  status      String   @default("registration")
   maxPlayers  Int      @default(8)
-  bracket     String   @default("{}") // JSON blob
+  bracket     String   @default("{}")
   createdById String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -180,7 +192,7 @@ model Tournament {
 }
 
 model TournamentParticipant {
-  id           String @id @default(cuid())
+  id           String   @id @default(cuid())
   tournamentId String
   userId       String
   joinedAt     DateTime @default(now())
@@ -204,7 +216,7 @@ model PushSubscription {
 
 model Achievement {
   id          String   @id @default(cuid())
-  key         String   @unique  // e.g. "first_win", "win_streak_5"
+  key         String   @unique
   name        String
   description String
   icon        String

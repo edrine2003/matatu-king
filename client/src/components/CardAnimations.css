@@ -1,0 +1,65 @@
+/* ── Matatu Card Animations ── */
+
+/* Card flip in */
+@keyframes cardFlipIn {
+  from { transform: rotateY(90deg) scale(0.8); opacity: 0; }
+  to   { transform: rotateY(0deg)  scale(1);   opacity: 1; }
+}
+
+/* Card deal from deck */
+@keyframes cardDeal {
+  from { transform: translateX(-60px) translateY(-40px) rotate(-10deg) scale(0.7); opacity: 0; }
+  to   { transform: translateX(0)     translateY(0)     rotate(0deg)   scale(1);   opacity: 1; }
+}
+
+/* Card play to pile */
+@keyframes cardPlay {
+  0%   { transform: translateY(0)     scale(1)    rotate(0deg); }
+  40%  { transform: translateY(-30px) scale(1.15) rotate(-5deg); }
+  100% { transform: translateY(0)     scale(1)    rotate(0deg); }
+}
+
+/* Card highlight pulse (playable) */
+@keyframes cardPulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(139,92,246,0); }
+  50%     { box-shadow: 0 0 0 4px rgba(139,92,246,0.5); }
+}
+
+/* Win celebration */
+@keyframes winBurst {
+  0%   { transform: scale(1)    rotate(0deg); }
+  25%  { transform: scale(1.3)  rotate(-5deg); }
+  50%  { transform: scale(1.1)  rotate(5deg); }
+  75%  { transform: scale(1.25) rotate(-3deg); }
+  100% { transform: scale(1)    rotate(0deg); }
+}
+
+/* Special card glow */
+@keyframes specialGlow {
+  0%,100% { box-shadow: 0 0 8px rgba(245,158,11,0.3); }
+  50%     { box-shadow: 0 0 20px rgba(245,158,11,0.8), 0 0 40px rgba(245,158,11,0.3); }
+}
+
+/* Draw card bounce */
+@keyframes drawBounce {
+  0%  { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+  100%{ transform: translateX(0); }
+}
+
+/* Opponent card played indicator */
+@keyframes opponentPlay {
+  0%   { transform: translateY(-20px) scale(0.8); opacity: 0; }
+  60%  { transform: translateY(4px)   scale(1.05); opacity: 1; }
+  100% { transform: translateY(0)     scale(1); opacity: 1; }
+}
+
+/* Class utilities */
+.card-anim-deal    { animation: cardDeal    350ms cubic-bezier(0.34,1.56,0.64,1) forwards; }
+.card-anim-play    { animation: cardPlay    400ms cubic-bezier(0.4,0,0.2,1) forwards; }
+.card-anim-flipin  { animation: cardFlipIn  250ms cubic-bezier(0.34,1.56,0.64,1) forwards; }
+.card-anim-special { animation: specialGlow 1.5s ease infinite; }
+.card-anim-win     { animation: winBurst    600ms ease forwards; }
+.card-anim-draw    { animation: drawBounce  300ms ease forwards; }
+.card-anim-opp     { animation: opponentPlay 350ms cubic-bezier(0.34,1.56,0.64,1) forwards; }

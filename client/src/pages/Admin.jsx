@@ -288,10 +288,75 @@ function ActivityTab() {
   )
 }
 
+function DisputesTab() {
+  const qc = useQueryClient()
+  const { data, isLoading } = useQuery({
+    queryKey: ['admin', 'disputes'],
+    queryFn: () => api.get('/admin/disputes'),
+    refetchInterval: 20000,
+  })
+
+  const resolve = useMutation({
+    mutationFn: ({ matchId, winnerId, reason }) =>
+      api.post(`/admin/disputes/${matchId}/resolve`, { winnerId, reason }),
+    onSuccess: () => { qc.invalidateQueries(['admin', 'disputes']); toast.success('Dispute resolved') },
+    onError: e => toast.error(e.message),
+  })
+
+  const disputes = data?.disputes || []
+
+  return (
+    <div>
+      <p className="text-secondary text-sm" style={{ marginBottom: '1rem' }}>
+        Abandoned matches that may require manual resolution. Award a win to a player or leave as abandoned.
+      </p>
+      {isLoading ? (
+        <div className="flex-center" style={{ padding: '2rem' }}><span className="spinner" /></div>
+      ) : disputes.length === 0 ? (
+        <div className="empty-state"><div className="empty-icon">⚖️</div>No disputes — all clean.</div>
+      ) : (
+        <div className="flex-col gap-sm">
+          {disputes.map(d => (
+            <div key={d.id} className="card" style={{ border: '1px solid rgba(239,68,68,0.3)' }}>
+              <div className="flex-between" style={{ marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <div>
+                  <span className="font-semibold capitalize text-sm">{d.gameType}</span>
+                  {d.roomCode && <span className="badge badge-muted text-xs" style={{ marginLeft: '0.4rem' }}>{d.roomCode}</span>}
+                  <div className="text-xs text-muted" style={{ marginTop: '0.2rem' }}>
+                    {d.players.join(' vs ')}
+                  </div>
+                  <div className="text-xs text-muted">
+                    {d.finishedAt ? new Date(d.finishedAt).toLocaleString('en-UG') : 'Unknown time'}
+                  </div>
+                </div>
+                <div className="flex-center gap-xs">
+                  {d.players.map((p, i) => (
+                    <button
+                      key={i}
+                      className="btn btn-success btn-sm"
+                      onClick={() => {
+                        const reason = prompt(`Reason for awarding win to ${p}?`) || 'Admin decision'
+                        if (reason !== null) resolve.mutate({ matchId: d.id, winnerId: p, reason })
+                      }}
+                    >
+                      Award win to {p}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 const TABS = [
   { key: 'stats',    label: '📊 Stats' },
   { key: 'users',    label: '👥 Users' },
   { key: 'matches',  label: '🎮 Matches' },
+  { key: 'disputes', label: '⚖️ Disputes' },
   { key: 'sessions', label: '⚡ Live' },
   { key: 'activity', label: '📋 Activity' },
 ]
@@ -318,6 +383,7 @@ export default function Admin() {
         {tab === 'stats'    && <StatsTab />}
         {tab === 'users'    && <UsersTab />}
         {tab === 'matches'  && <MatchesTab />}
+        {tab === 'disputes' && <DisputesTab />}
         {tab === 'sessions' && <SessionsTab />}
         {tab === 'activity' && <ActivityTab />}
       </div>

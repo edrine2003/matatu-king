@@ -1,7 +1,7 @@
 const express = require('express');
 const { z } = require('zod');
 const prisma = require('../db');
-const { requireAuth } = require('../utils/auth');
+const { requireAuth, hashPassword, verifyPassword } = require('../utils/auth');
 const { publicUser, fullProfile } = require('../utils/serialize');
 
 const router = express.Router();
@@ -46,6 +46,27 @@ router.get('/:id', requireAuth, async (req, res) => {
   });
   if (!user) return res.status(404).json({ error: 'Player not found' });
   res.json({ user: await fullProfile(user.id) });
+});
+
+// Change password from Settings page
+const pwSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(6, 'New password must be at least 6 characters'),
+});
+
+router.patch('/me/password', requireAuth, async (req, res) => {
+  const parsed = pwSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
+
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  const ok = await verifyPassword(parsed.data.currentPassword, user.password);
+  if (!ok) return res.status(401).json({ error: 'Current password is incorrect' });
+
+  await prisma.user.update({
+    where: { id: req.user.id },
+    data: { password: await hashPassword(parsed.data.newPassword) },
+  });
+  res.json({ success: true });
 });
 
 module.exports = router;

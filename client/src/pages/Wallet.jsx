@@ -7,11 +7,18 @@ const TOPUP_OPTIONS = [100, 500, 1000, 5000]
 
 export default function Wallet() {
   const [amount, setAmount] = useState(500)
+  const [showLedger, setShowLedger] = useState(false)
   const qc = useQueryClient()
 
   const { data, isLoading } = useQuery({
     queryKey: ['wallet'],
     queryFn: () => api.get('/wallet'),
+  })
+
+  const { data: ledgerData } = useQuery({
+    queryKey: ['wallet-ledger'],
+    queryFn: () => api.get('/wallet/ledger'),
+    enabled: showLedger,
   })
 
   const topup = useMutation({
@@ -93,8 +100,39 @@ export default function Wallet() {
           </div>
         </div>
 
-        {/* Transaction history */}
-        <h3 style={{ marginBottom: '0.75rem' }}>Recent Activity</h3>
+        {/* Ledger toggle */}
+        <div style={{ marginTop: '1.5rem' }}>
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={() => setShowLedger(s => !s)}
+          >
+            {showLedger ? '▲ Hide' : '▼ Show'} Full Audit Ledger
+          </button>
+
+          {showLedger && ledgerData?.ledger?.length > 0 && (
+            <div className="flex-col gap-xs" style={{ marginTop: '0.75rem' }}>
+              {ledgerData.ledger.map(e => (
+                <div key={e.id} className="card" style={{ padding: '0.65rem 1rem', fontSize: '0.78rem' }}>
+                  <div className="flex-between">
+                    <div>
+                      <span className="font-semibold">{e.description}</span>
+                      <span className="badge badge-muted text-xs" style={{ marginLeft: '0.4rem' }}>{e.type}</span>
+                    </div>
+                    <span style={{ color: e.type.includes('debit') ? 'var(--red)' : 'var(--green)', fontWeight: 700 }}>
+                      {e.type.includes('debit') ? '-' : '+'}{e.amount.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="text-xs text-muted" style={{ marginTop: '0.2rem' }}>
+                    {e.balanceBefore.toLocaleString()} → {e.balanceAfter.toLocaleString()} pts
+                    {' · '}{new Date(e.createdAt).toLocaleString('en-UG')}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        {/* Recent activity */}
+        <h3 style={{ marginBottom: '0.75rem', marginTop: '1.5rem' }}>Recent Activity</h3>
         {isLoading ? (
           <div className="flex-center" style={{ padding: '2rem' }}><span className="spinner" /></div>
         ) : !wallet || wallet.transactions.length === 0 ? (
