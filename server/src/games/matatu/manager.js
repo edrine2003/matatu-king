@@ -5,6 +5,7 @@
 const prisma = require('../../db');
 const engine = require('./engine');
 const { processMatchResult } = require('../../utils/progression');
+const { updateChallengeProgress } = require('../../utils/challenges');
 
 // roomId -> game session
 const sessions = new Map();
@@ -191,6 +192,7 @@ async function finishGame(session, winnerId, reason = 'win') {
         unlockedAchievements: prog.unlockedAchievements,
       });
     }
+    await updateChallengeProgress(pid, 'matatu', result);
   }
 }
 

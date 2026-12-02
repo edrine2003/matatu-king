@@ -4,9 +4,11 @@ import useAuthStore from '../store/authStore'
 const links = [
   { to: '/dashboard',   label: 'Dashboard', end: true },
   { to: '/lobby',       label: 'Games' },
+  { to: '/challenges',  label: 'Challenges' },
   { to: '/tournaments', label: 'Tournaments' },
   { to: '/leaderboard', label: 'Rankings' },
   { to: '/friends',     label: 'Friends' },
+  { to: '/messages',    label: 'Messages' },
   { to: '/wallet',      label: 'Wallet' },
 ]
 

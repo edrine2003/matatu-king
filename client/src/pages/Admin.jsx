@@ -288,6 +288,63 @@ function ActivityTab() {
   )
 }
 
+function ReportsTab() {
+  const qc = useQueryClient()
+  const [status, setStatus] = useState('open')
+  const { data, isLoading } = useQuery({
+    queryKey: ['admin', 'reports', status],
+    queryFn: () => api.get(`/reports?status=${status}`),
+    refetchInterval: 20000,
+  })
+  const updateReport = useMutation({
+    mutationFn: ({ id, status }) => api.patch(`/reports/${id}`, { status }),
+    onSuccess: () => { qc.invalidateQueries(['admin', 'reports']); toast.success('Report updated') },
+    onError: e => toast.error(e.message),
+  })
+  const reports = data?.reports || []
+  return (
+    <div>
+      <div className="tabs" style={{ marginBottom: '1rem' }}>
+        {['open','reviewed','dismissed'].map(s => (
+          <button key={s} className={`tab ${status === s ? 'active' : ''}`} onClick={() => setStatus(s)}>
+            {s.charAt(0).toUpperCase() + s.slice(1)}
+          </button>
+        ))}
+      </div>
+      {isLoading ? (
+        <div className="flex-center" style={{ padding: '2rem' }}><span className="spinner" /></div>
+      ) : reports.length === 0 ? (
+        <div className="empty-state"><div className="empty-icon">🚩</div>No {status} reports.</div>
+      ) : (
+        <div className="flex-col gap-sm">
+          {reports.map(r => (
+            <div key={r.id} className="card" style={{ border: '1px solid rgba(239,68,68,0.3)' }}>
+              <div className="flex-between" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
+                <div>
+                  <div className="flex-center gap-sm" style={{ marginBottom: '0.25rem' }}>
+                    <span className="font-semibold text-sm">
+                      {r.reporter.username} → {r.reported.username}
+                    </span>
+                    <span className="badge badge-red text-xs">{r.reason.replace('_', ' ')}</span>
+                  </div>
+                  {r.details && <p style={{ fontSize: '0.78rem' }}>{r.details}</p>}
+                  <div className="text-xs text-muted">{new Date(r.createdAt).toLocaleString('en-UG')}</div>
+                </div>
+                {r.status === 'open' && (
+                  <div className="flex-center gap-xs">
+                    <button className="btn btn-success btn-sm" onClick={() => updateReport.mutate({ id: r.id, status: 'reviewed' })}>Mark Reviewed</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => updateReport.mutate({ id: r.id, status: 'dismissed' })}>Dismiss</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function DisputesTab() {
   const qc = useQueryClient()
   const { data, isLoading } = useQuery({
@@ -357,6 +414,7 @@ const TABS = [
   { key: 'users',    label: '👥 Users' },
   { key: 'matches',  label: '🎮 Matches' },
   { key: 'disputes', label: '⚖️ Disputes' },
+  { key: 'reports',  label: '🚩 Reports' },
   { key: 'sessions', label: '⚡ Live' },
   { key: 'activity', label: '📋 Activity' },
 ]
@@ -384,6 +442,7 @@ export default function Admin() {
         {tab === 'users'    && <UsersTab />}
         {tab === 'matches'  && <MatchesTab />}
         {tab === 'disputes' && <DisputesTab />}
+        {tab === 'reports'  && <ReportsTab />}
         {tab === 'sessions' && <SessionsTab />}
         {tab === 'activity' && <ActivityTab />}
       </div>

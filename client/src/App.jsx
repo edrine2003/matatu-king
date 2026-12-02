@@ -38,6 +38,10 @@ import Help from './pages/Help'
 
 import ProgressionToast from './components/ProgressionToast'
 
+// Phase 4+5 pages
+import Messages from './pages/Messages'
+import Challenges from './pages/Challenges'
+
 const GAME_PATHS = ['/play/matatu/:code', '/play/ludo/:code', '/play/chess/:code']
 
 function isGamePath(pathname) {
@@ -83,6 +87,8 @@ export default function App() {
         <Route path="/settings"    element={<RequireAuth><Settings /></RequireAuth>} />
         <Route path="/help"        element={<Help />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/messages"    element={<RequireAuth><Messages /></RequireAuth>} />
+        <Route path="/challenges"  element={<RequireAuth><Challenges /></RequireAuth>} />
 
         {/* Full-screen game pages (no layout wrapper) */}
         <Route path="/play/matatu/:code" element={<RequireAuth><MatatuGame /></RequireAuth>} />

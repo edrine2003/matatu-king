@@ -1,11 +1,11 @@
 import { NavLink } from 'react-router-dom'
 
 const items = [
-  { to: '/dashboard',   icon: '⌂',  label: 'Home',    end: true },
-  { to: '/lobby',       icon: '🎮',  label: 'Games' },
-  { to: '/tournaments', icon: '🏆',  label: 'Cups' },
-  { to: '/leaderboard', icon: '📊',  label: 'Ranks' },
-  { to: '/friends',     icon: '👥',  label: 'Friends' },
+  { to: '/dashboard',  icon: '⌂',  label: 'Home',       end: true },
+  { to: '/lobby',      icon: '🎮',  label: 'Games' },
+  { to: '/challenges', icon: '🎯',  label: 'Missions' },
+  { to: '/friends',    icon: '👥',  label: 'Friends' },
+  { to: '/messages',   icon: '💬',  label: 'Messages' },
 ]
 
 export default function BottomNav() {

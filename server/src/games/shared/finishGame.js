@@ -4,6 +4,7 @@
  */
 const prisma = require('../../db');
 const { processMatchResult } = require('../../utils/progression');
+const { updateChallengeProgress } = require('../../utils/challenges');
 
 function isGuest(pid) {
   return pid && pid.startsWith('guest_');
@@ -79,6 +80,8 @@ async function finishGameShared(session, winnerId, reason, {
         unlockedAchievements: prog.unlockedAchievements,
       });
     }
+    // Update challenge progress
+    await updateChallengeProgress(pid, gameType, result === 'draw' ? 'loss' : result);
   }
 }
 

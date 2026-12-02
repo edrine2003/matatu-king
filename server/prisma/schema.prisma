@@ -35,6 +35,13 @@ model User {
   pushSubscriptions   PushSubscription[]
   achievements        UserAchievement[]
   passwordResets      PasswordResetToken[]
+  sentBlocks          Block[]       @relation("BlockSender")
+  receivedBlocks      Block[]       @relation("BlockReceiver")
+  sentReports         Report[]      @relation("ReportSender")
+  receivedReports     Report[]      @relation("ReportReceiver")
+  sentDMs             DirectMessage[] @relation("DMSender")
+  receivedDMs         DirectMessage[] @relation("DMReceiver")
+  challengeProgress   ChallengeProgress[]
 }
 
 model Wallet {
@@ -248,4 +255,76 @@ model PasswordResetToken {
   createdAt DateTime @default(now())
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ── Phase 4: Blocking, Reporting, Private Messaging ──────────────────────────
+
+model Block {
+  id          String   @id @default(cuid())
+  blockerId   String
+  blockedId   String
+  createdAt   DateTime @default(now())
+
+  blocker     User     @relation("BlockSender",   fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked     User     @relation("BlockReceiver", fields: [blockedId],  references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+}
+
+model Report {
+  id          String   @id @default(cuid())
+  reporterId  String
+  reportedId  String
+  reason      String
+  details     String   @default("")
+  status      String   @default("open")  // "open" | "reviewed" | "dismissed"
+  createdAt   DateTime @default(now())
+
+  reporter    User     @relation("ReportSender",   fields: [reporterId], references: [id], onDelete: Cascade)
+  reported    User     @relation("ReportReceiver", fields: [reportedId],  references: [id], onDelete: Cascade)
+}
+
+model DirectMessage {
+  id          String   @id @default(cuid())
+  senderId    String
+  receiverId  String
+  content     String
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  sender      User     @relation("DMSender",   fields: [senderId],   references: [id], onDelete: Cascade)
+  receiver    User     @relation("DMReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+}
+
+// ── Phase 5: Daily / Weekly Challenges ───────────────────────────────────────
+
+model Challenge {
+  id          String   @id @default(cuid())
+  type        String   // "daily" | "weekly"
+  gameType    String   // "matatu" | "ludo" | "chess" | "any"
+  title       String
+  description String
+  xpReward    Int
+  goal        Int      // e.g. 3 (wins), 1 (first win of day)
+  metric      String   // "wins" | "matches" | "streak"
+  validFrom   DateTime
+  validUntil  DateTime
+  createdAt   DateTime @default(now())
+
+  progress    ChallengeProgress[]
+}
+
+model ChallengeProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  challengeId String
+  progress    Int      @default(0)
+  completed   Boolean  @default(false)
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+
+  user        User      @relation(fields: [userId],      references: [id], onDelete: Cascade)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, challengeId])
 }

@@ -71,6 +71,31 @@ export default function Friends() {
     }
   }
 
+  const blockUser = async (userId, username) => {
+    if (!window.confirm(`Block ${username}? They won't be able to message you or see your profile.`)) return
+    try {
+      await api.post(`/blocks/${userId}`)
+      toast.success(`${username} has been blocked`)
+      const socket = getSocket()
+      socket.emit('friends:list', list => setFriendships(list))
+    } catch (err) {
+      toast.error(err.message)
+    }
+  }
+
+  const reportUser = async (userId, username) => {
+    const reason = window.prompt(`Report ${username}. Reason:\n(cheating / harassment / inappropriate_name / spam / other)`)
+    if (!reason) return
+    const validReasons = ['cheating', 'harassment', 'inappropriate_name', 'spam', 'other']
+    const r = validReasons.includes(reason.trim().toLowerCase()) ? reason.trim().toLowerCase() : 'other'
+    try {
+      await api.post(`/reports/${userId}`, { reason: r, details: `Reported from friends list` })
+      toast.success(`${username} has been reported. Our team will review it.`)
+    } catch (err) {
+      toast.error(err.message)
+    }
+  }
+
   if (!friendships) return (
     <div className="flex-center" style={{ minHeight: '60vh' }}>
       <span className="spinner spinner-lg" />
@@ -189,6 +214,10 @@ export default function Friends() {
                       <button className="btn btn-primary btn-sm" onClick={() => invite(f)}>
                         Invite
                       </button>
+                      <Link to={`/messages`} className="btn btn-ghost btn-sm" onClick={() => {}}>
+                        💬
+                      </Link>
+                      <button className="btn btn-ghost btn-sm" title="Report" onClick={() => reportUser(f.user.id, f.user.username)}>⚑</button>
                       <button className="btn btn-ghost btn-sm" onClick={() => remove(f.id)}>✕</button>
                     </div>
                   </div>

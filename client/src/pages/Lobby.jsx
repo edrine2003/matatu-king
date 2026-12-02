@@ -11,9 +11,9 @@ import VsBotModal from '../components/VsBotModal'
 
 const GAMES = [
   { slug: 'all',    label: 'All',    emoji: '🎮', color: null },
-  { slug: 'matatu', label: 'Matatu', emoji: '🃏', color: '#F59E0B', grad: 'linear-gradient(135deg,#F59E0B,#EF4444)' },
-  { slug: 'ludo',   label: 'Ludo',   emoji: '🎲', color: '#10B981', grad: 'linear-gradient(135deg,#10B981,#22D3EE)' },
-  { slug: 'chess',  label: 'Chess',  emoji: '♟️', color: '#8B5CF6', grad: 'linear-gradient(135deg,#8B5CF6,#3B82F6)' },
+  { slug: 'matatu', label: 'Matatu', emoji: '🃏', color: '#F59E0B', grad: 'linear-gradient(135deg,#F59E0B,#EF4444)', players: '2–4' },
+  { slug: 'ludo',   label: 'Ludo',   emoji: '🎲', color: '#10B981', grad: 'linear-gradient(135deg,#10B981,#22D3EE)', players: '2–4' },
+  { slug: 'chess',  label: 'Chess',  emoji: '♟️', color: '#8B5CF6', grad: 'linear-gradient(135deg,#8B5CF6,#3B82F6)', players: '2' },
 ]
 
 function gameColor(slug) { return GAMES.find(g => g.slug === slug)?.color || '#8B5CF6' }

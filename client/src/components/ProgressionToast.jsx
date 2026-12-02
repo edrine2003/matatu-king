@@ -20,7 +20,16 @@ export default function ProgressionToast() {
       setTimeout(() => setEvents(p => p.filter(e => e.id !== id)), 5000)
     }
     socket.on('progression:update', handler)
-    return () => socket.off('progression:update', handler)
+    // Also listen for challenge completions
+    socket.on('challenge:completed', ({ title, xpReward }) => {
+      const id = Date.now()
+      setEvents(p => [...p, { id, xpGained: xpReward, newLevel: null, levelUp: false, unlockedAchievements: [], challengeTitle: title }])
+      setTimeout(() => setEvents(p => p.filter(e => e.id !== id)), 5000)
+    })
+    return () => {
+      socket.off('progression:update', handler)
+      socket.off('challenge:completed')
+    }
   }, [user])
 
   if (!events.length) return null
@@ -92,6 +101,25 @@ export default function ProgressionToast() {
               </div>
             </div>
           ))}
+
+          {/* Challenge completed */}
+          {e.challengeTitle && (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: '0.5rem',
+              padding: '0.4rem 0.6rem',
+              background: 'rgba(34,211,238,0.1)',
+              border: '1px solid rgba(34,211,238,0.3)',
+              borderRadius: 'var(--radius-sm)',
+            }}>
+              <span style={{ fontSize: '1.1rem' }}>🎯</span>
+              <div>
+                <div className="font-semibold text-xs" style={{ color: 'var(--cyan)' }}>
+                  Challenge: {e.challengeTitle}
+                </div>
+                <div className="text-xs text-muted">+{e.xpGained} XP</div>
+              </div>
+            </div>
+          )}
         </div>
       ))}
     </div>

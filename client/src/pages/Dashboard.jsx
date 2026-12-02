@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import useAuthStore from '../store/authStore'
 import { useQuery } from '@tanstack/react-query'
 import api from '../lib/api'
+import StreakBadge from '../components/StreakBadge'
 
 const GAMES = [
   { slug: 'matatu', name: 'Matatu', emoji: '🃏', grad: 'linear-gradient(135deg,#F59E0B,#EF4444)', color: '#F59E0B', desc: 'Ugandan card shedding game' },
@@ -93,15 +94,22 @@ export default function Dashboard() {
                 </h2>
                 {profile?.isGuest && <span className="badge badge-muted">Guest</span>}
               </div>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
                 <span className="badge badge-purple">⭐ {stats?.rating ?? 1000} ELO</span>
                 <span className="badge badge-cyan">🎮 {totalGames} matches</span>
+                {stats?.level && <span className="badge badge-gold">Lvl {stats.level}</span>}
                 {!profile?.isGuest && (
                   <Link to="/profile" className="badge badge-muted" style={{ cursor: 'pointer' }}>
                     Edit Profile →
                   </Link>
                 )}
               </div>
+              {/* Win streak */}
+              {stats?.winStreak > 0 && (
+                <div style={{ marginBottom: '0.5rem' }}>
+                  <StreakBadge streak={stats.winStreak} best={stats.bestStreak} size="sm" />
+                </div>
+              )}
               <XPBar xp={stats?.totalWins ? stats.totalWins * 100 : 0} level={Math.floor((stats?.totalWins || 0) / 5) + 1} />
             </div>
           </div>
@@ -200,10 +208,20 @@ export default function Dashboard() {
             <div className="font-semibold">Tournaments</div>
             <p className="text-xs" style={{ marginTop: '0.25rem' }}>Compete in brackets</p>
           </Link>
+          <Link to="/challenges" className="card card-hover" style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🎯</div>
+            <div className="font-semibold">Challenges</div>
+            <p className="text-xs" style={{ marginTop: '0.25rem' }}>Daily &amp; weekly missions</p>
+          </Link>
           <Link to="/friends" className="card card-hover" style={{ textAlign: 'center' }}>
             <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>👥</div>
             <div className="font-semibold">Friends</div>
-            <p className="text-xs" style={{ marginTop: '0.25rem' }}>Invite & play together</p>
+            <p className="text-xs" style={{ marginTop: '0.25rem' }}>Invite &amp; play together</p>
+          </Link>
+          <Link to="/messages" className="card card-hover" style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>💬</div>
+            <div className="font-semibold">Messages</div>
+            <p className="text-xs" style={{ marginTop: '0.25rem' }}>Private chat</p>
           </Link>
           <Link to="/history" className="card card-hover" style={{ textAlign: 'center' }}>
             <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>📋</div>
